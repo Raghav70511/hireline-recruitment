@@ -1,4 +1,6 @@
-import {initializePortal,stageEvent,closeEvent} from "./candidateData";import {candidateApi} from "./candidateApi";import {useSession} from "@/stores/session";
+import { initializePortal, stageEvent, closeEvent } from "./candidateData";
+import { candidateApi } from "./candidateApi";
+import { useSession } from "@/stores/session";
 import { http, HttpResponse } from "msw";
 import { z } from "zod";
 import { seed } from "./seed";
@@ -14,8 +16,9 @@ import { day } from "@/utils/display";
 const key = "hireline.data.v1";
 function read(): DB {
   const s = localStorage.getItem(key);
-  const db:DB=s?JSON.parse(s):seed();
- if(db.portal)return db;initializePortal(db);
+  const db: DB = s ? JSON.parse(s) : seed();
+  if (db.portal) return db;
+  initializePortal(db);
   save(db);
   return db;
 }
@@ -36,9 +39,15 @@ export const handlers = [
   http.all("*/api/*", async ({ request }) =>
     navigator.locks.request(key, async () => {
       const role = request.headers.get("X-Demo-Role");
-      const parts=new URL(request.url).pathname.split("/api/")[1].split("/");
-      if(parts[0]==="candidate"||parts[0]==="auth"){const db=read();const result=await candidateApi(request,db,parts);if(result.ok&&request.method!=="GET")save(db);return result}
-      if(role==="Candidate"||useSession.getState().role==="Candidate")return fail("Recruiter workspace access required.",403);
+      const parts = new URL(request.url).pathname.split("/api/")[1].split("/");
+      if (parts[0] === "candidate" || parts[0] === "auth") {
+        const db = read();
+        const result = await candidateApi(request, db, parts);
+        if (result.ok && request.method !== "GET") save(db);
+        return result;
+      }
+      if (role === "Candidate" || useSession.getState().role === "Candidate")
+        return fail("Recruiter workspace access required.", 403);
       if (!["Recruiter", "Viewer"].includes(role || ""))
         return fail("Sign in to continue.", 401);
       const [group, id, op, verb] = new URL(request.url).pathname
@@ -75,7 +84,20 @@ export const handlers = [
                   ? db.activity
                   : null;
         if (!rows) return fail("Unknown resource.", 404);
-        const value = id ? rows.find((r) => r.id === id) : rows;
+        const projected =
+          group === "candidates"
+            ? db.candidates.map((c) => {
+                const app = db.portal?.applications.find((a) => a.id === c.id);
+                return app
+                  ? {
+                      ...c,
+                      submittedResume: app.resume.name,
+                      coverLetter: app.submitted.coverLetter,
+                    }
+                  : c;
+              })
+            : rows;
+        const value = id ? projected.find((r) => r.id === id) : projected;
         return value
           ? HttpResponse.json(value)
           : fail("Record no longer exists.", 404);
@@ -100,7 +122,8 @@ export const handlers = [
           const c = db.candidates.find((c) => c.id === a.candidateId);
           if (!c || c.version !== a.version || c.stage !== a.from)
             return fail("Candidate changed. Request a new proposal.", 409);
-          c.stage = a.to;stageEvent(db,c.id,c.stage);
+          c.stage = a.to;
+          stageEvent(db, c.id, c.stage);
           c.version++;
           a.status = "confirmed";
           log(db, c.name + " moved to " + a.to, "stage");
@@ -118,11 +141,16 @@ export const handlers = [
                 "This job has candidates. Reassign them before deleting.",
                 409,
               );
-            db.jobs = db.jobs.filter((j) => j.id !== id);if(db.portal)db.portal.saved=db.portal.saved.filter(s=>s.jobId!==id);
+            db.jobs = db.jobs.filter((j) => j.id !== id);
+            if (db.portal)
+              db.portal.saved = db.portal.saved.filter((s) => s.jobId !== id);
           } else {
             const values = jobSchema.parse({ ...j, ...data });
-            if(j){if(j.status==="Open"&&values.status!=="Open")closeEvent(db,j);Object.assign(j,values);}
-            else
+            if (j) {
+              if (j.status === "Open" && values.status !== "Open")
+                closeEvent(db, j);
+              Object.assign(j, values);
+            } else
               db.jobs.unshift({
                 ...values,
                 id: "JOB-" + crypto.randomUUID().slice(0, 8),
@@ -146,7 +174,14 @@ export const handlers = [
             return fail("Candidate no longer exists.", 404);
           if (m === "DELETE") {
             db.candidates = db.candidates.filter((c) => c.id !== id);
-            if(db.portal){db.portal.applications=db.portal.applications.filter(a=>a.id!==id);db.portal.notifications=db.portal.notifications.filter(n=>n.applicationId!==id)}
+            if (db.portal) {
+              db.portal.applications = db.portal.applications.filter(
+                (a) => a.id !== id,
+              );
+              db.portal.notifications = db.portal.notifications.filter(
+                (n) => n.applicationId !== id,
+              );
+            }
             log(db, existing!.name + " removed", "candidate");
           } else {
             const rows =
@@ -160,14 +195,21 @@ export const handlers = [
                 db.candidates.some(
                   (c) =>
                     c.id !== existing?.id &&
-                    c.email.toLowerCase() === row.email.toLowerCase() && (!existing || c.jobId===row.jobId),
+                    c.email.toLowerCase() === row.email.toLowerCase() &&
+                    (!existing || c.jobId === row.jobId),
                 )
               )
                 return fail("A candidate with this email already exists.", 409);
-              const linked=db.portal?.applications.find(a=>a.id===existing?.id);
-              if(linked&&linked.jobId!==row.jobId)return fail("A submitted application belongs to its original job.",409);
+              const linked = db.portal?.applications.find(
+                (a) => a.id === existing?.id,
+              );
+              if (linked && linked.jobId !== row.jobId)
+                return fail(
+                  "A submitted application belongs to its original job.",
+                  409,
+                );
               const changed = existing && existing.stage !== row.stage;
-              if(changed)stageEvent(db,existing.id,row.stage);
+              if (changed) stageEvent(db, existing.id, row.stage);
               if (existing)
                 Object.assign(existing, row, { version: existing.version + 1 });
               else

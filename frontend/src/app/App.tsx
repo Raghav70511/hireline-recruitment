@@ -4,6 +4,12 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RecruiterLayout } from "@/layouts/RecruiterLayout";
+const CandidateRoutes = lazy(() => import("./CandidateRoutes"));
+const CandidateAuth = lazy(() =>
+  import("@/features/candidate/Auth").then((m) => ({
+    default: m.CandidateAuth,
+  })),
+);
 const Dashboard = lazy(() =>
   import("@/features/dashboard/Dashboard").then((m) => ({
     default: m.Dashboard,
@@ -47,6 +53,12 @@ const client = new QueryClient({
     mutations: { retry: false },
   },
 });
+window.addEventListener("storage", (e) => {
+  if (e.key === "hireline.data.v1") void client.invalidateQueries();
+});
+useSession.subscribe((next, prev) => {
+  if (next.token !== prev.token || next.role !== prev.role) client.clear();
+});
 document.documentElement.dataset.theme =
   localStorage.getItem("hireline.theme") || "Light";
 if (
@@ -75,17 +87,37 @@ export function App() {
               element={
                 <Navigate
                   replace
-                  to={role ? "/recruiter/dashboard" : "/login"}
+                  to={
+                    role === "Candidate"
+                      ? "/candidate/dashboard"
+                      : role
+                        ? "/recruiter/dashboard"
+                        : "/login"
+                  }
                 />
               }
             />
             <Route element={<AuthLayout />}>
               <Route path="/login" element={<Login />} />
+              <Route
+                path="/candidate/login"
+                element={<CandidateAuth key="login" />}
+              />
+              <Route
+                path="/candidate/register"
+                element={<CandidateAuth key="register" registering />}
+              />
             </Route>
             <Route
               path="/recruiter"
               element={
-                role ? <RecruiterLayout /> : <Navigate replace to="/login" />
+                role === "Candidate" ? (
+                  <Navigate replace to="/candidate/dashboard" />
+                ) : role ? (
+                  <RecruiterLayout />
+                ) : (
+                  <Navigate replace to="/login" />
+                )
               }
             >
               <Route index element={<Navigate replace to="dashboard" />} />
@@ -98,6 +130,7 @@ export function App() {
               <Route path="assistant" element={<Assistant />} />
               <Route path="settings" element={<Settings />} />
             </Route>
+            <Route path="/candidate/*" element={<CandidateRoutes />} />
             <Route
               path="*"
               element={

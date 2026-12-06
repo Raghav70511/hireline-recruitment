@@ -309,6 +309,8 @@ export function Records({ group }: { group: "jobs" | "candidates" }) {
                 <div key={k}>
                   <dt>
                     {{
+                      submittedResume: "Submitted resume",
+                      coverLetter: "Submitted cover letter",
                       jobId: "Applied job",
                       notice: "Notice period (days)",
                       id: "ID",

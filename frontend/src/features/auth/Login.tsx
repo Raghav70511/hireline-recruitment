@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,7 +23,17 @@ export function Login() {
     resolver: zodResolver(schema),
     defaultValues: { remember: false },
   });
-  if (session.role) return <Navigate to="/recruiter/dashboard" replace />;
+  if (session.role)
+    return (
+      <Navigate
+        to={
+          session.role === "Candidate"
+            ? "/candidate/dashboard"
+            : "/recruiter/dashboard"
+        }
+        replace
+      />
+    );
   return (
     <>
       <h1>Welcome back</h1>
@@ -89,6 +99,14 @@ export function Login() {
         </p>
         <small>Authentication is simulated for this local demo.</small>
       </div>
+      <footer>
+        <Link className="text-link" to="/candidate/login">
+          Candidate sign in
+        </Link>
+        <Link className="text-link" to="/candidate/register">
+          Create candidate account
+        </Link>
+      </footer>
     </>
   );
 }
