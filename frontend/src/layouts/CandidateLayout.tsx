@@ -44,6 +44,8 @@ export function useCandidateLogout() {
   return async () => {
     try {
       await api("candidate/logout", "POST");
+    } catch {
+      // Local sign-out also clears expired demo sessions after a workspace reset.
     } finally {
       logout();
       go("/candidate/login", { replace: true });

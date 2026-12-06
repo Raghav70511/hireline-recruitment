@@ -68,7 +68,7 @@ export interface Reply {
   action?: Action;
 }
 export interface DB {
- portal?:import("@/mocks/candidateData").PortalData;
+  portal?: import("@/types/portal").PortalData;
   jobs: Job[];
   candidates: Candidate[];
   documents: Doc[];

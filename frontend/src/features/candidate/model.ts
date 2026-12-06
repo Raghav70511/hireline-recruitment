@@ -13,9 +13,14 @@ export const identity = candidateSchema.pick({
   email: true,
   phone: true,
 });
+const numericInput = z.union([z.number(), z.string().trim().min(1)]);
 export const qualifications = candidateSchema
   .pick({ skills: true, experience: true, notice: true, availability: true })
-  .extend({ skills: z.string().trim().min(1, "Enter relevant skills") });
+  .extend({
+    skills: z.string().trim().min(1, "Enter relevant skills"),
+    experience: numericInput.pipe(candidateSchema.shape.experience),
+    notice: numericInput.pipe(candidateSchema.shape.notice),
+  });
 export const applicationSchema = identity
   .merge(qualifications)
   .extend({

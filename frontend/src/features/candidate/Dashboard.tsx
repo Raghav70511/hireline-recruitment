@@ -30,27 +30,29 @@ export function CandidateDashboard() {
         </Link>
       </Heading>
       <div className="kpi-grid">
-        {[
-          [Files, "Applications", apps.length],
+        {(
           [
-            Clock3,
-            "Under review",
-            apps.filter((a) => ["Applied", "Shortlisted"].includes(a.stage))
-              .length,
-          ],
-          [
-            CalendarCheck,
-            "Interviews & offers",
-            apps.filter((a) => ["Interview", "Offer"].includes(a.stage)).length,
-          ],
-          [Bookmark, "Saved jobs", w.saved.length],
-        ].map(([Icon, name, n], i) => {
-          const Symbol = Icon as typeof Files;
+            [Files, "Applications", apps.length],
+            [
+              Clock3,
+              "Under review",
+              apps.filter((a) => ["Applied", "Shortlisted"].includes(a.stage))
+                .length,
+            ],
+            [
+              CalendarCheck,
+              "Interviews & offers",
+              apps.filter((a) => ["Interview", "Offer"].includes(a.stage))
+                .length,
+            ],
+            [Bookmark, "Saved jobs", w.saved.length],
+          ] as const
+        ).map(([Icon, name, n], i) => {
           return (
             <div key={i} className="panel kpi">
               <div className="k-label">
                 <span className={"tile t" + i}>
-                  <Symbol size={17} />
+                  <Icon size={17} />
                 </span>
                 {String(name)}
               </div>
@@ -98,7 +100,8 @@ export function CandidateDashboard() {
           />
           <div className="actions">
             <Link className="text-link" to="/candidate/profile">
-              Complete profile <ArrowRight size={13} />
+              {completion(p) === 100 ? "View profile" : "Complete profile"}{" "}
+              <ArrowRight size={13} />
             </Link>
             <Link className="text-link" to="/candidate/resume">
               <FileUp size={14} />

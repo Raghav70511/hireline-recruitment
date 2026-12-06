@@ -6,21 +6,31 @@ function current() {
     sessionStorage.getItem(key)) as Role | null;
 }
 export const useSession = create<{
-  token:string;
+  token: string;
   role: Role | null;
-  login: (role: Role, remember?: boolean,token?:string) => void;
+  login: (role: Role, remember?: boolean, token?: string) => void;
   logout: () => void;
 }>((set) => ({
-  role: current(),token:localStorage.getItem(key+".token")||sessionStorage.getItem(key+".token")||"",
-  login: (role, remember = false,token="") => {
-    localStorage.removeItem(key+".token");sessionStorage.removeItem(key+".token");localStorage.removeItem(key);
+  role: current(),
+  token:
+    localStorage.getItem(key + ".token") ||
+    sessionStorage.getItem(key + ".token") ||
+    "",
+  login: (role, remember = false, token = "") => {
+    localStorage.removeItem(key + ".token");
+    sessionStorage.removeItem(key + ".token");
+    localStorage.removeItem(key);
     sessionStorage.removeItem(key);
     (remember ? localStorage : sessionStorage).setItem(key, role);
-    (remember?localStorage:sessionStorage).setItem(key+".token",token);localStorage.setItem("hireline.visited","1");set({ role,token });
+    (remember ? localStorage : sessionStorage).setItem(key + ".token", token);
+    localStorage.setItem("hireline.visited", "1");
+    set({ role, token });
   },
   logout: () => {
-    localStorage.removeItem(key+".token");sessionStorage.removeItem(key+".token");localStorage.removeItem(key);
+    localStorage.removeItem(key + ".token");
+    sessionStorage.removeItem(key + ".token");
+    localStorage.removeItem(key);
     sessionStorage.removeItem(key);
-    set({ role: null,token:"" });
+    set({ role: null, token: "" });
   },
 }));

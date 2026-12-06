@@ -50,7 +50,7 @@ export function Apply() {
   const write = useWrite<Application>();
   const resume = w.resumes.find((r) => r.id === v.resumeId);
   const app = w.applications.find((a) => a.jobId === jobId);
-  if (complete || app)
+  if (complete || (app && !write.isPending))
     return (
       <section className="panel padded prose">
         <span className="tile t1">

@@ -9,15 +9,31 @@ import type {
   Workspace,
 } from "@/features/candidate/model";
 import { day } from "@/utils/display";
-export interface PortalData {
-  accounts: Account[];
-  profiles: Profile[];
-  resumes: Resume[];
-  applications: Application[];
-  notifications: Notice[];
-  saved: Workspace["saved"];
-  verifiers: Record<string, string>;
-  sessions: Record<string, string>;
+import type { PortalData } from "@/types/portal";
+function publicJob({
+  id,
+  title,
+  department,
+  location,
+  employmentType,
+  experience,
+  openings,
+  description,
+  status,
+  date,
+}: Job): Job {
+  return {
+    id,
+    title,
+    department,
+    location,
+    employmentType,
+    experience,
+    openings,
+    description,
+    status,
+    date,
+  };
 }
 export function blankProfile(account: Account): Profile {
   return {
@@ -65,7 +81,7 @@ export function linkApplication(
     id: c.id,
     profileId: profile.id,
     jobId: job.id,
-    job: { ...job },
+    job: publicJob(job),
     resume: { ...resume },
     submitted: { ...submitted },
     date,
@@ -256,11 +272,13 @@ export function workspace(db: DB, account: Account): Workspace {
     notifications: p.notifications
       .filter((n) => n.accountId === account.id)
       .sort((a, b) => b.date.localeCompare(a.date)),
-    jobs: db.jobs.filter(
-      (j) =>
-        j.status === "Open" ||
-        saved.some((s) => s.jobId === j.id) ||
-        applications.some((a) => a.jobId === j.id),
-    ),
+    jobs: db.jobs
+      .filter(
+        (j) =>
+          j.status === "Open" ||
+          saved.some((s) => s.jobId === j.id) ||
+          applications.some((a) => a.jobId === j.id),
+      )
+      .map(publicJob),
   };
 }

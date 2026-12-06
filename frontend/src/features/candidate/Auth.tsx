@@ -28,16 +28,22 @@ export function CandidateAuth({
     terms: boolean;
     remember: boolean;
   }>();
+  if (session.role === "Candidate")
+    return <Navigate replace to="/candidate/dashboard" />;
   if (session.role)
     return (
-      <Navigate
-        replace
-        to={
-          session.role === "Candidate"
-            ? "/candidate/dashboard"
-            : "/recruiter/dashboard"
-        }
-      />
+      <>
+        <h1>Candidate sign in</h1>
+        <p>You’re currently signed in to the recruiter workspace.</p>
+        <footer>
+          <Link className="btn" to="/recruiter/dashboard">
+            Return to workspace
+          </Link>
+          <button className="btn primary" onClick={session.logout}>
+            Sign out to continue
+          </button>
+        </footer>
+      </>
     );
   return (
     <>

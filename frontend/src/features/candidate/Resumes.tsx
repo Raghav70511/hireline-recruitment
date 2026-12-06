@@ -1,3 +1,4 @@
+import { useResumePreview } from "./resumePreview";
 import { useRef, useState } from "react";
 import { Upload, FileText, Trash2, Star } from "lucide-react";
 import { Heading } from "@/components/common/Parts";
@@ -17,6 +18,7 @@ export function ResumeUpload({
   const input = useRef<HTMLInputElement>(null),
     write = useWrite<Resume>();
   const [error, setError] = useState("");
+  const remember = useResumePreview((s) => s.remember);
   async function upload(f?: File) {
     if (!f || write.isPending) return;
     setError("");
@@ -31,7 +33,12 @@ export function ResumeUpload({
         method: replace ? "PATCH" : "POST",
         body: v.data,
       },
-      { onSuccess: (r) => done?.(replace?.id || r.id) },
+      {
+        onSuccess: (r) => {
+          remember(r, f);
+          done?.(r.id);
+        },
+      },
     );
   }
   return (
@@ -83,6 +90,7 @@ export function ResumeUpload({
   );
 }
 export function Resumes() {
+  const { files, forget } = useResumePreview();
   const w = useWorkspace(),
     write = useWrite(),
     [remove, setRemove] = useState<Resume>(),
@@ -111,6 +119,16 @@ export function Resumes() {
               </small>
             </div>
             <div className="actions">
+              {files[r.id]?.date === r.date && (
+                <a
+                  className="btn"
+                  href={files[r.id].url}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  Preview PDF
+                </a>
+              )}
               {r.isDefault ? (
                 <span className="badge hired">Default</span>
               ) : (
@@ -172,7 +190,12 @@ export function Resumes() {
               onClick={() =>
                 write.mutate(
                   { path: "candidate/resumes/" + remove.id, method: "DELETE" },
-                  { onSuccess: () => setRemove(undefined) },
+                  {
+                    onSuccess: () => {
+                      forget(remove.id);
+                      setRemove(undefined);
+                    },
+                  },
                 )
               }
             >

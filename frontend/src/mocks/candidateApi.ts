@@ -166,8 +166,10 @@ export async function candidateApi(request: Request, db: DB, parts: string[]) {
           type: f.name.split(".").at(-1)!.toUpperCase(),
           date: new Date().toISOString(),
         };
-        if (r) Object.assign(r, values);
-        else {
+        if (r) {
+          Object.assign(r, values);
+          return json(r);
+        } else {
           const resume: Resume = {
             ...values,
             id: crypto.randomUUID(),
