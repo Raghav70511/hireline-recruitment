@@ -1,6 +1,6 @@
-# Hireline | DEFITEX Recruiter Portal
+# Hireline | DEFITEX recruitment platform
 
-Phase 1 is a browser-only recruitment workspace. It ships with 9 fictional jobs, 48 candidates, sample HR policy excerpts, and a persistent local mock API.
+Hireline includes linked recruiter and candidate portals in one browser-only recruitment workspace. It ships with 9 fictional jobs, 48 candidates, sample HR policy excerpts, and a persistent local mock API.
 
 ## Run locally
 
@@ -20,7 +20,7 @@ Open the local URL printed by Vite. The first visit to `/` starts a recruiter de
 
 Remember me selects local storage instead of session storage. Settings includes simulated role switching, light/dark appearance, sign out, and a confirmed workspace reset.
 
-## Workflows
+## Recruiter workflows
 
 - **Overview** derives job counts, hiring metrics, daily applications, and pipeline charts from the same records as the directory. Selected candidates are those currently hired.
 - **Jobs and candidates** support search, filters, sorting, pagination, details, validated edits, and confirmed deletion. Associated candidates must be reassigned before deleting a job.
@@ -60,3 +60,120 @@ npm run test:e2e
 ```
 
 Playwright starts or reuses the local Vite server on port 5173. It uses installed Chrome on macOS when available, or the installed Playwright Chromium on other platforms. Set `CHROME_PATH` to select a browser executable.
+
+## Candidate portal
+
+Open `/candidate/login` or follow **Candidate sign in** from the recruiter login screen. Two seeded candidates share the demo password `Hireline123`.
+
+| Candidate | Login |
+| --- | --- |
+| James Wilson | james.wilson@example.com |
+| Maya Rivera | maya.rivera@example.com |
+
+Registration at `/candidate/register` accepts fictional account details, a confirmed demo password, and acceptance of the local demo terms. Mock registration persists a salted PBKDF2 verifier. Plaintext passwords are never written to browser storage. The session store supports tab-scoped sign-in and Remember me. Each candidate request carries its demo session token. The mock handler resolves ownership from that token, checks the role, and scopes reads and writes. Navigating to the other portal does not change the user's role.
+
+| Section | Routes and behavior |
+| --- | --- |
+| Recruiter | `/login`, `/recruiter/dashboard`, `jobs`, `candidates`, `pipeline`, `import`, `documents`, `assistant`, `settings` under `/recruiter/` |
+| Dashboard | `/candidate/dashboard` with account-specific metrics, recent activity and recommendations ranked by skills, location or experience |
+| Discovery | `/candidate/jobs`, `/candidate/jobs/:jobId`, `/candidate/saved-jobs` with open-role search, filters, sorting, bookmarks and application links |
+| Apply | `/candidate/jobs/:jobId/apply` reviews personal details, selects or uploads a resume, collects qualifications and an optional cover letter, then requires explicit submission |
+| Tracking | `/candidate/applications`, `/candidate/applications/:applicationId` display submitted details, resume metadata and the actual stage history |
+| Account | `/candidate/profile`, `/candidate/resume`, `/candidate/notifications`, `/candidate/settings` manage personal information, resume versions, read states, appearance and in-app preferences |
+
+Profile completion uses eight equally weighted fields listed on the profile screen. Candidates can edit experience, education, links and skills independently of their submitted applications. Dashboard recommendations use deterministic matching. When no job matches, the dashboard directs the candidate to complete their profile.
+
+### Shared data and synchronization
+
+One local mock database holds both portals. On first access an additive migration attaches candidate profiles, owned resources and applications to the existing recruiter data. Matching seeded accounts link to existing records using their fictional email. Existing recruiter edits survive. Fresh seeds and resets include multiple applications per demo profile. Recruiter Settings → Reset data restores both portals and invalidates candidate sessions.
+
+Each application ID also identifies its recruiter pipeline row. One person can apply for several jobs. Submission, linked recruiter row, status history and notification commit together inside the existing browser lock. Rechecks at submission time reject duplicate applications, unavailable resumes and jobs that have closed. Recruiter stage edits and confirmed assistant actions call the same history/notification hook. Proposals and cancellations create no candidate event. Job closure removes the opening from discovery, preserves existing applications and notifies affected subscribers. Settings can turn future notifications off without hiding stage history.
+
+Submitted contact details, job information, cover letter and resume metadata are snapshots. Profile edits and resume replacements do not rewrite them. The visible stage and history update together. Recruiters can edit the linked row or deliberately delete it, which removes that application and its related notifications. A linked submission stays associated with its original job. Recruiter notes and other candidates' information are excluded from candidate responses.
+
+Query keys include the candidate session, account changes clear cached data, and storage events invalidate queries in other tabs on the same origin. To demonstrate both roles simultaneously, use separate tabs with **Remember me** unchecked. Refreshing either tab also reads the persisted state.
+
+### Candidate mock contracts
+
+| Endpoint under /api | Methods | Scope |
+| --- | --- | --- |
+| auth/candidate/register, auth/candidate/login | POST | Create fictional account or issue mock session |
+| candidate/workspace | GET | Current account's dashboard, owned resources and visible jobs |
+| candidate/profile | GET, PATCH | Read and validate current profile |
+| candidate/jobs, candidate/jobs/:id | GET | Open listings and permitted linked job details |
+| candidate/applications, candidate/applications/:id | GET | Current candidate's submissions |
+| candidate/applications | POST | Validate and submit |
+| candidate/saved-jobs, candidate/saved-jobs/:jobId | GET, POST / DELETE | Bookmarks |
+| candidate/resumes, candidate/resumes/:id | GET, POST / PATCH, DELETE | Resume metadata, replacement and default selection |
+| candidate/notifications, candidate/notifications/:id, candidate/notifications/read-all | GET / PATCH / POST | List and mark read |
+| candidate/settings, candidate/logout | PATCH / POST | Notification preference and session revocation |
+
+### Project layout and change inventory
+
+```text
+recruitment-platform/frontend/
+  src/app/                  App.tsx, CandidateRoutes.tsx
+  src/layouts/              AuthLayout, RecruiterLayout, CandidateLayout
+  src/features/candidate/   Auth, Dashboard, Jobs, Applications, Profile,
+                            Resumes, Notifications, Settings, shared, model,
+                            resumePreview
+  src/features/             existing recruiter features and shared login
+  src/components/           shared UI, forms, record details and feedback
+  src/mocks/                handlers, seed, assistant, candidateApi, candidateData
+  src/services/             shared typed HTTP client and Query mutations
+  src/stores/               shared role, candidate token and session persistence
+  src/types/                recruiter types and candidate persistence models
+  src/styles/               shared tokens and candidate.css
+  src/test/                 portal.test.tsx, candidate.test.ts
+  e2e/                      workflows.spec.ts, candidate.spec.ts
+```
+
+Candidate features, layout, routes, mock API/data modules, persistence types, stylesheet and tests are new. Integration edits are in the existing router, recruiter login, record details, API client, session store, shared types, mock handlers and seed generator. Both portals reuse the installed dependencies and lockfile.
+
+
+<details>
+<summary>Created and modified files, relative to frontend/</summary>
+
+**Created**
+
+- `e2e/candidate.spec.ts`
+- `src/app/CandidateRoutes.tsx`
+- `src/features/candidate/Applications.tsx`
+- `src/features/candidate/Auth.tsx`
+- `src/features/candidate/Dashboard.tsx`
+- `src/features/candidate/Jobs.tsx`
+- `src/features/candidate/Notifications.tsx`
+- `src/features/candidate/Profile.tsx`
+- `src/features/candidate/Resumes.tsx`
+- `src/features/candidate/Settings.tsx`
+- `src/features/candidate/model.ts`
+- `src/features/candidate/resumePreview.ts`
+- `src/features/candidate/shared.tsx`
+- `src/layouts/CandidateLayout.tsx`
+- `src/mocks/candidateApi.ts`
+- `src/mocks/candidateData.ts`
+- `src/styles/candidate.css`
+- `src/test/candidate.test.ts`
+- `src/types/portal.ts`
+
+**Modified**
+
+- `README.md`
+- `src/app/App.tsx`
+- `src/components/common/Records.tsx`
+- `src/features/auth/Login.tsx`
+- `src/mocks/handlers.ts`
+- `src/mocks/seed.ts`
+- `src/services/api.ts`
+- `src/stores/session.ts`
+- `src/types/index.ts`
+
+</details>
+
+### Demo limits and backend handoff
+
+Resume uploads validate extension and size (default 5 MiB, configurable via `VITE_RESUME_MAX_BYTES`). Metadata persists. An uploaded PDF can be previewed from its local bytes in the current tab until refresh or sign-out. DOCX files and seeded resume metadata have no document preview. There is no server upload, resume parsing or scoring. Notifications are local events. Historical seeded timestamps represent demo records, not scheduled meetings.
+
+Anyone with browser storage access can inspect or modify the mock database. Production integration needs server-owned identities and sessions, authorization and field filtering on every request, database constraints for candidate/job uniqueness, and transactions for applications, stage history, notifications and AI confirmations. Replace local resume handling with authorized file storage and access-controlled downloads. Replace mock session headers in the shared API client. Existing validation, page components and workflow sequencing can then consume equivalent backend contracts.
+
+Run `npm test` and `npm run test:e2e` for both portals, `npm run lint` for static checks, and `npm run build` for strict TypeScript checking and the Vite production bundle. `npm run preview` serves the generated build locally.
