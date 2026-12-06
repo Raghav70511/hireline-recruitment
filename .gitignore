@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.venv/
+backend/.local/
+backend/private-media/
+backend/staticfiles/
+.DS_Store
