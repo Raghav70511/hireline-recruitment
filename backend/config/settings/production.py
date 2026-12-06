@@ -2,7 +2,9 @@ from django.core.exceptions import ImproperlyConfigured
 from .base import *
 
 if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS or len(SECRET_KEY) < 50:
-    raise ImproperlyConfigured("Set explicit allowed hosts and a strong production secret.")
+    raise ImproperlyConfigured(
+        "Set explicit allowed hosts and a strong production secret."
+    )
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

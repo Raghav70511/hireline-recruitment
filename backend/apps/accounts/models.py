@@ -7,10 +7,12 @@ from django.db.models.functions import Lower, Trim
 
 from common.models import choice_check
 
+
 class Role(models.TextChoices):
     RECRUITER = "Recruiter"
     CANDIDATE = "Candidate"
     VIEWER = "Viewer"
+
 
 class UserManager(BaseUserManager):
     use_in_migrations = True
@@ -33,6 +35,7 @@ class UserManager(BaseUserManager):
             raise ValueError("A superuser requires staff and superuser flags.")
         return self.create_user(email, password, **extra)
 
+
 class User(AbstractUser):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     username = None
@@ -49,7 +52,10 @@ class User(AbstractUser):
     class Meta:
         constraints = [
             choice_check("role", Role, "user_known_role"),
-            models.CheckConstraint(condition=models.Q(email=Lower(Trim("email"))) & ~models.Q(email=""), name="user_canonical_email"),
+            models.CheckConstraint(
+                condition=models.Q(email=Lower(Trim("email"))) & ~models.Q(email=""),
+                name="user_canonical_email",
+            ),
         ]
 
     def save(self, *args, **kwargs):
