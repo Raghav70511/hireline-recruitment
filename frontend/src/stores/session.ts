@@ -6,20 +6,21 @@ function current() {
     sessionStorage.getItem(key)) as Role | null;
 }
 export const useSession = create<{
+  token:string;
   role: Role | null;
-  login: (role: Role, remember?: boolean) => void;
+  login: (role: Role, remember?: boolean,token?:string) => void;
   logout: () => void;
 }>((set) => ({
-  role: current(),
-  login: (role, remember = false) => {
-    localStorage.removeItem(key);
+  role: current(),token:localStorage.getItem(key+".token")||sessionStorage.getItem(key+".token")||"",
+  login: (role, remember = false,token="") => {
+    localStorage.removeItem(key+".token");sessionStorage.removeItem(key+".token");localStorage.removeItem(key);
     sessionStorage.removeItem(key);
     (remember ? localStorage : sessionStorage).setItem(key, role);
-    set({ role });
+    (remember?localStorage:sessionStorage).setItem(key+".token",token);localStorage.setItem("hireline.visited","1");set({ role,token });
   },
   logout: () => {
-    localStorage.removeItem(key);
+    localStorage.removeItem(key+".token");sessionStorage.removeItem(key+".token");localStorage.removeItem(key);
     sessionStorage.removeItem(key);
-    set({ role: null });
+    set({ role: null,token:"" });
   },
 }));

@@ -57,6 +57,7 @@ export function seed(): DB {
     date: day(-applicationOffsets[i]),
     notes: "",
   }));
+  for (const [index,person] of [[40,1],[41,6]]) {const origin=candidates[person];Object.assign(candidates[index], {name:origin.name,email:origin.email,phone:origin.phone});}
   return {
     jobs,
     candidates,

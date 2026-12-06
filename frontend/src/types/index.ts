@@ -37,7 +37,7 @@ export type Candidate = z.infer<typeof candidateSchema> & {
   version: number;
 };
 export type Stage = Candidate["stage"];
-export type Role = "Recruiter" | "Viewer";
+export type Role = "Recruiter" | "Viewer" | "Candidate";
 export interface Doc {
   id: string;
   name: string;
@@ -68,6 +68,7 @@ export interface Reply {
   action?: Action;
 }
 export interface DB {
+ portal?:import("@/mocks/candidateData").PortalData;
   jobs: Job[];
   candidates: Candidate[];
   documents: Doc[];

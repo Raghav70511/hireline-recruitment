@@ -13,6 +13,7 @@ export async function api<T>(
     signal,
     headers: {
       "Content-Type": "application/json",
+      "X-Candidate-Session":useSession.getState().token,
       "X-Demo-Role": useSession.getState().role || "",
     },
     body:
