@@ -1,3 +1,6 @@
+from datetime import timedelta
+from django.core.files.base import ContentFile
+from apps.accounts.management.commands.seed_demo_data import resume_bytes
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -134,21 +137,37 @@ class FoundationTests(TestCase):
         self.reject(lambda: app.history.update(new_stage="Selected"))
         self.reject(lambda: app.history.update(previous_stage=Stage.APPLIED))
 
+    def test_import_can_retain_earlier_application_date(self):
+        earlier = timezone.now() - timedelta(days=31)
+        app = self.application(source=Source.CSV, applied_at=earlier)
+        app.refresh_from_db()
+        self.assertEqual(app.applied_at, earlier)
+        self.assertGreater(app.created_at, app.applied_at)
+
     def test_duplicate_bookmark(self):
         SavedJob.objects.create(profile=self.profile, job=self.job)
         self.reject(lambda: SavedJob.objects.create(profile=self.profile, job=self.job))
 
     def test_resume_default_owner_and_retention(self):
+        directory = self.enterContext(TemporaryDirectory())
+        self.enterContext(override_settings(MEDIA_ROOT=directory))
+        payload = resume_bytes()
         args = dict(
             profile=self.profile,
-            file="test/private.docx",
+            file=ContentFile(payload, name="CV.docx"),
             original_filename="CV.docx",
-            size=123,
+            size=len(payload),
             content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             is_default=True,
         )
         resume = Resume.objects.create(**args)
+        args["file"] = resume.file.name
         self.reject(lambda: Resume.objects.create(**args))
+        self.reject(
+            lambda: Resume.objects.filter(pk=resume.pk).update(
+                archived_at=timezone.now()
+            )
+        )
         self.reject(lambda: self.application(source=Source.PORTAL))
         app = self.application(resume=resume, source=Source.PORTAL)
         with self.assertRaises(ProtectedError):

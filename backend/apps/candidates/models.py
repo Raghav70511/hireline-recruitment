@@ -94,6 +94,7 @@ class Resume(Record):
             )
         ],
     )
+    archived_at = models.DateTimeField(null=True, blank=True)
     is_default = models.BooleanField(default=False)
 
     class Meta:
@@ -102,6 +103,11 @@ class Resume(Record):
                 fields=["profile"],
                 condition=models.Q(is_default=True),
                 name="resume_one_default",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(archived_at__isnull=True)
+                | models.Q(is_default=False),
+                name="resume_default_active",
             ),
             models.CheckConstraint(
                 condition=models.Q(size__gt=0), name="resume_nonempty"

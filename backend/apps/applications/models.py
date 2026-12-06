@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from common.models import Record, choice_check
 
 
@@ -38,6 +39,7 @@ class Application(Record):
     resume = models.ForeignKey(
         "candidates.Resume", on_delete=models.PROTECT, null=True, blank=True
     )
+    applied_at = models.DateTimeField(default=timezone.now)
     cover_letter = models.TextField(blank=True)
     stage = models.CharField(max_length=12, choices=Stage, default=Stage.APPLIED)
     source = models.CharField(max_length=12, choices=Source)
@@ -50,8 +52,8 @@ class Application(Record):
 
     class Meta:
         indexes = [
-            models.Index(fields=["stage", "-created_at"]),
-            models.Index(fields=["-created_at"]),
+            models.Index(fields=["stage", "-applied_at"]),
+            models.Index(fields=["-applied_at"]),
         ]
         constraints = [
             models.UniqueConstraint(
