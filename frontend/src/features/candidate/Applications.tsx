@@ -97,7 +97,7 @@ export function Apply() {
     if (parsed && !parsed.success) {
       setError(
         parsed.error.issues
-          .map((i) => i.path[0] + ": " + i.message)
+          .map((i) => String(i.path[0]) + ": " + i.message)
           .join(" · "),
       );
       return;

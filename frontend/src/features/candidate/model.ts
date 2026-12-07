@@ -61,7 +61,7 @@ export const registerSchema = z
     password: z.string().min(8, "Use at least eight characters").max(128),
     confirm: z.string(),
     terms: z.literal(true, {
-      errorMap: () => ({ message: "Confirm registration to continue" }),
+      error: "Confirm registration to continue",
     }),
   })
   .refine((v) => v.password === v.confirm, {

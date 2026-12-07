@@ -58,9 +58,10 @@ export function RecordForm({
         { key: "date", label: "Application date", type: "date" },
         { key: "notes", label: "Recruiter notes", type: "textarea" },
       ];
-  const schema: z.ZodType<Record<string, unknown>> = isJob
-    ? jobSchema
-    : candidateSchema;
+  const schema: z.ZodType<
+    Record<string, unknown>,
+    Record<string, unknown>
+  > = isJob ? jobSchema : candidateSchema;
   const {
     register,
     handleSubmit,

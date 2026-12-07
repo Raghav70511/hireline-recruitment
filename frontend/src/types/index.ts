@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { stages, statuses, availability } from "@/constants/options";
 const required = z.string().trim().min(1, "Required");
-const count = z.coerce.number().int().nonnegative();
+const count = z.coerce.number<string | number>().int().nonnegative();
 export const jobSchema = z.object({
   title: required,
   department: required,
@@ -14,7 +14,7 @@ export const jobSchema = z.object({
 });
 export const candidateSchema = z.object({
   name: required,
-  email: z.string().trim().email(),
+  email: z.string().trim().email("Invalid email"),
   phone: z
     .string()
     .regex(/^\+?[\d ()-]{7,22}$/, "Enter a valid phone number")
@@ -24,7 +24,7 @@ export const candidateSchema = z.object({
     ),
   jobId: required,
   skills: z.string(),
-  experience: z.coerce.number().nonnegative(),
+  experience: z.coerce.number<string | number>().nonnegative(),
   notice: count,
   availability: z.enum(availability),
   stage: z.enum(stages),
