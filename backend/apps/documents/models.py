@@ -4,6 +4,8 @@ from django.core.validators import (
     MinValueValidator,
     MaxValueValidator,
 )
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector
 from django.db import models
 from common.models import Record, choice_check
 from common.validators import validate_document_file
@@ -40,6 +42,8 @@ class Document(Record):
     status = models.CharField(
         max_length=12, choices=Processing, default=Processing.PENDING
     )
+    index_digest = models.CharField(max_length=64, blank=True)
+    processing_error = models.CharField(max_length=240, blank=True)
     archived = models.BooleanField(default=False)
 
     class Meta:
@@ -53,3 +57,26 @@ class Document(Record):
 
     def __str__(self):
         return self.title
+
+
+class DocumentChunk(Record):
+    document = models.ForeignKey(
+        Document, on_delete=models.CASCADE, related_name="chunks"
+    )
+    chunk_index = models.PositiveIntegerField()
+    content = models.TextField()
+    page_number = models.PositiveIntegerField(null=True)
+    section_title = models.CharField(max_length=240, blank=True)
+    source_metadata = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["document", "chunk_index"], name="policy_chunk_position"
+            )
+        ]
+        indexes = [
+            GinIndex(
+                SearchVector("content", config="english"), name="policy_content_fts"
+            )
+        ]
