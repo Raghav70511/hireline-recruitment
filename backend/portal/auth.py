@@ -7,6 +7,7 @@ from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.views.decorators.csrf import ensure_csrf_cookie, csrf_protect
 from django.views.decorators.http import require_GET, require_POST
+from django.middleware.csrf import get_token
 from apps.accounts.models import User, Role
 from apps.candidates.models import CandidateProfile
 from .read import account
@@ -15,9 +16,11 @@ from .read import account
 @require_GET
 @ensure_csrf_cookie
 def me(request):
-    return JsonResponse(
+    response = JsonResponse(
         {"account": account(request.user) if request.user.is_authenticated else None}
     )
+    response["X-CSRFToken"] = get_token(request)
+    return response
 
 
 @require_POST
@@ -61,7 +64,9 @@ def sign_in(request, candidate=False, register=False):
                 )
         login(request, user)
         request.session.set_expiry(None if data.get("remember") is True else 0)
-        return JsonResponse(account(user))
+        response = JsonResponse(account(user))
+        response["X-CSRFToken"] = get_token(request)
+        return response
     except ValidationError as e:
         return JsonResponse({"message": " · ".join(e.messages)}, status=400)
     except IntegrityError:

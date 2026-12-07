@@ -1,5 +1,6 @@
 import json
 import re
+from time import monotonic
 
 from portal.http import Problem
 from . import client, tools
@@ -193,6 +194,7 @@ def render(content, records, queries, more):
 
 
 def answer(prompt, history, user):
+    deadline = monotonic() + 240
     tools.authorize(user)
     config = client.Config.load()
     messages = [{"role": "system", "content": SYSTEM}]
@@ -224,7 +226,12 @@ def answer(prompt, history, user):
     definitions = tools.DEFINITIONS
     with client.client(config) as api:
         for round_index in range(config.rounds + 1):
-            msg = client.completion(api, config, messages, definitions)
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise Problem("The AI request timed out. Please try again.", 504)
+            msg = client.completion(
+                api, config, messages, definitions, timeout=remaining
+            )
             calls = msg.tool_calls
             if not calls:
                 try:

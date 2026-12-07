@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "${BACKEND_ORIGIN}/api/$1",
+      "env": ["BACKEND_ORIGIN"],
+      "headers": { "x-vercel-enable-rewrite-caching": "0" }
+    },
+    { "src": "/admin", "status": 308, "headers": { "Location": "/admin/" } },
+    {
+      "src": "/admin/(.*)",
+      "dest": "${BACKEND_ORIGIN}/admin/$1",
+      "env": ["BACKEND_ORIGIN"],
+      "headers": { "x-vercel-enable-rewrite-caching": "0" }
+    },
+    {
+      "src": "/static/(.*)",
+      "dest": "${BACKEND_ORIGIN}/static/$1",
+      "env": ["BACKEND_ORIGIN"]
+    },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
+}

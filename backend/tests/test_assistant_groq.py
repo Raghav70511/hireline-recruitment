@@ -80,12 +80,18 @@ class AssistantTests(FictionalWorkspace):
         sdk = groq.Groq
 
         def offline_client(**options):
-            self.assertEqual(options["max_retries"], 1)
+            self.assertEqual(options["max_retries"], 0)
             self.assertEqual(options["base_url"], "https://api.groq.com")
             options["max_retries"] = 0
             return sdk(**options, http_client=httpx.Client(transport=self.transport))
 
         self.enterContext(patch.object(groq, "Groq", side_effect=offline_client))
+
+    def test_turn_deadline_stops_before_another_provider_call(self):
+        with patch("portal.ai.agent.monotonic", side_effect=[0, 241]):
+            response = self.chat("Find candidates")
+        self.assertEqual(response.status_code, 504)
+        self.assertEqual(self.requests, [])
 
     def respond(self, request):
         self.assertFalse(connection.in_atomic_block)
@@ -295,8 +301,9 @@ class AssistantTests(FictionalWorkspace):
         cfg = client.Config.load()
         self.assertEqual(cfg.model, "test-model")
         self.assertEqual(cfg.tokens, 512)
-        with patch.dict(os.environ, GROQ_TIMEOUT_SECONDS="invalid"), self.assertRaises(
-            Problem
+        with (
+            patch.dict(os.environ, GROQ_TIMEOUT_SECONDS="invalid"),
+            self.assertRaises(Problem),
         ):
             client.Config.load()
 

@@ -5,7 +5,6 @@ from django.utils import timezone
 from apps.applications.models import Conversation, StageProposal, Stage
 from apps.documents.models import Document, DocumentChunk
 from django.db import transaction
-from rest_framework.throttling import UserRateThrottle
 from .ai import agent, tools
 from .events import change_stage
 from .http import endpoint, STAFF, Problem, require_writer
@@ -61,11 +60,6 @@ def local_answer(prompt, conversation, user):
         }
 
 
-class ChatThrottle(UserRateThrottle):
-    rate = "12/minute"
-    scope = "assistant"
-
-
 def already_saved(conversation, turn_id, prompt):
     for message in conversation.messages:
         if message.get("id") == turn_id:
@@ -80,8 +74,6 @@ def chat(request):
     prompt = request.data.get("prompt")
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 4000:
         raise Problem("Enter a question up to 4000 characters.")
-    if not ChatThrottle().allow_request(request, None):
-        raise Problem("Too many assistant requests. Try again in a minute.", 429)
     prompt = prompt.strip()
     cid = request.data.get("conversationId")
     try:

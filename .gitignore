@@ -10,3 +10,10 @@ backend/staticfiles/
 .DS_Store
 .vercel/
 .ruff_cache/
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+.coverage
+htmlcov/

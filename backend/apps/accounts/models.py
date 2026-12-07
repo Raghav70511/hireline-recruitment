@@ -14,6 +14,12 @@ class Role(models.TextChoices):
     VIEWER = "Viewer"
 
 
+class RequestRateLimit(models.Model):
+    key = models.CharField(primary_key=True, max_length=64)
+    requests = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
+
+
 class UserManager(BaseUserManager):
     use_in_migrations = True
 

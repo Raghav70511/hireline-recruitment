@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { baseUrl } from "@/config/api";
 
 import type { Job, Candidate, Doc, Activity } from "@/types";
+let csrfToken = "";
 export async function api<T>(
   path: string,
   method = "GET",
@@ -11,7 +12,7 @@ export async function api<T>(
   const res = await fetch(baseUrl + "/" + path, {
     method,
     signal,
-    credentials: "same-origin",
+    credentials: "include",
     headers: {
       ...(body instanceof FormData
         ? {}
@@ -20,7 +21,9 @@ export async function api<T>(
         ? {}
         : {
             "X-CSRFToken":
-              document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] || "",
+              csrfToken ||
+              document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ||
+              "",
           }),
     },
     body:
@@ -32,6 +35,7 @@ export async function api<T>(
           ? body
           : JSON.stringify(body),
   });
+  csrfToken = res.headers.get("X-CSRFToken") || csrfToken;
   const value = await res.json().catch(() => ({}));
   if (!res.ok)
     throw Error(

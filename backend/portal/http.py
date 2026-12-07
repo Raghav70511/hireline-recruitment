@@ -22,6 +22,10 @@ def endpoint(methods, roles, *, atomic=True):
             if request.user.portal_role not in roles:
                 return Response({"message": "Access denied."}, status=403)
             try:
+                if request.method in ("POST", "PATCH", "DELETE") and not isinstance(
+                    request.data, dict
+                ):
+                    raise Problem("Send an object containing the request fields.")
                 if not atomic or request.method in ("GET", "HEAD", "OPTIONS"):
                     return Response(fn(request, **kwargs))
                 with transaction.atomic():

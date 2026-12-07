@@ -1,111 +1,218 @@
-# Deploy Hireline to GitHub and Vercel
+# Two-project Vercel deployment
 
-The repository root contains `vercel.json`. It defines React and Django services on one domain. Requests to `/api`, `/admin`, and `/static` reach Django. Other requests reach React, including browser route refreshes. Vercel Services is currently beta. The database remains managed PostgreSQL, such as Neon. Uploaded files use a private Vercel Blob store.
+The public [hireline-recruitment repository](https://github.com/Raghav70511/hireline-recruitment) contains both applications. Import it into two separate Vercel projects. Each project reads the configuration in its own Root Directory. The old root-level Vercel Services configuration has been removed from the prepared source.
 
-## 1. Publish the repository
+## Architecture
 
-Create an empty GitHub repository with your chosen visibility. Public visibility is required by the assignment brief. From the repository root, review the pending files and commit the intended application changes.
+```text
+Browser → frontend Vercel project
+            /api/*    → backend Vercel project → pooled Neon PostgreSQL
+            /admin/*  → backend Vercel project → Django sessions and permissions
+            /static/* → backend static assets
+            other routes → React SPA
+Backend → private Vercel Blob → bounded PDF/DOCX/TXT parsing → PostgreSQL passages
+Backend → Groq tool calls → authorized tools → validated database/document citations
+```
+
+The API proxy keeps browser cookies and CSRF on the frontend origin. The backend is independently deployed using Django. Keep `VITE_API_BASE_URL=/api` for this setup. Direct cross-site cookie authentication between unrelated `.vercel.app` domains can be blocked by browsers.
+
+## 1. Review the prepared source
+
+The repository and existing Git history are retained. Review local changes before committing or pushing. A push can trigger deployment after Vercel Git integration is connected.
 
 ```sh
 git status --short
+git diff
 git add .
 git diff --cached --stat
-git commit -m "Prepare Hireline for Vercel deployment"
-git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-git push -u origin main
+git commit -m "Prepare separate Vercel frontend and backend projects"
+git push origin main
 ```
 
-Replace the example remote with the repository you created. Local environment files, private uploads, installed dependencies, build outputs, and Vercel link files are ignored. Inspect the staged diff before committing. Existing commits are retained.
+Private environment files, `.vercel` directories, installed dependencies, uploads and build/test outputs are ignored. Keep real credentials out of `.env.example`.
 
-GitHub Actions checks frontend tests, lint and build, plus backend migrations and tests against disposable PostgreSQL. Require the checks on `main` using GitHub branch protection or a ruleset. Configure Vercel deployment checks if production promotion should wait for GitHub checks.
+## 2. Select both Vercel projects
 
-## 2. Prepare production data
+When deployment is authorized, import the same repository twice. Use each project's actual assigned hostname for the environment settings.
 
-Create a managed PostgreSQL database or dedicated Neon production branch. Retain both the pooled runtime URL and direct migration URL for that same database and role. Use a separate database branch for preview deployments. Configure automated backups or point-in-time recovery with the database provider.
+| Setting | Frontend | Backend |
+| --- | --- | --- |
+| Suggested project name | `hireline-recruitment-web` | `hireline-recruitment-api` |
+| Root Directory | `frontend` | `backend` |
+| Framework | Vite | Django |
+| Runtime | Node 22 for build | Python 3.12 |
+| Install | `npm ci` | Automatic from `requirements.txt` |
+| Build | `npm run build` | Automatic Django build and `collectstatic` |
+| Output Directory | `dist` | Automatic |
+| Configuration | `frontend/vercel.json` | `backend/vercel.json` |
 
-Existing data appears in production only when production uses its database. The local private upload directory must also be copied to Blob when retaining an existing database.
+The backend defines WSGI and ASGI applications. Vercel's Django detection selects the existing `config/asgi.py` application. Its timeout is configured as 300 seconds. Database migrations run as a separate release operation.
 
-## 3. Import into Vercel
+If Vercel reports a missing GitHub Login Connection, connect GitHub in Vercel account authentication settings, then select the repository in each project's Git settings. A connected Vercel chat integration alone does not establish this Git connection.
 
-In Vercel, choose **Add New → Project**, import the GitHub repository, and use the repository root as the Root Directory. Keep the service build settings in `vercel.json`. The backend has `manage.py`, `requirements.txt`, and a Python 3.12 version file for detection. The frontend uses Node 22 and `npm ci`.
+## 3. Configure Neon and private storage
 
-## 4. Configure environment variables
+Retain the existing database and records, or use a separately provisioned production branch. Set `DATABASE_URL` to the pooled Neon URL with the `-pooler` hostname. Keep the matching direct URL as `DIRECT_DATABASE_URL` in the private migration environment. Migration commands select the direct endpoint and verify that it identifies the same Neon database and endpoint.
 
-Set the following for Production in Vercel's project environment settings. Repeat with separate secrets and database credentials for Preview. Keep all database, Blob and Groq credentials in backend environment variables.
+Connect a private Vercel Blob store to the backend project. Use `BLOB_READ_WRITE_TOKEN`, or project OIDC credentials with `BLOB_STORE_ID`. Django continues to authorize downloads. Application code reads storage streams and passes document bytes to the isolated parser over standard input. Persistent file paths are unnecessary. PostgreSQL retains file references, passages and citation metadata.
 
-| Variable | Value |
+Use separate databases, Blob stores and secrets for Preview. Configure Neon backups before applying production migrations. If migrations use a separate owner role, grant the runtime role access to the new rate-limit table. Keep the production Django signing secret stable across deployments.
+
+## 4. Configure frontend environment variables
+
+Set these in the frontend project's Production environment. The Vite build rejects a missing or malformed `BACKEND_ORIGIN` on Vercel.
+
+| Name | Value |
+| --- | --- |
+| `VITE_API_BASE_URL` | `/api` |
+| `BACKEND_ORIGIN` | Backend HTTPS origin, such as `https://YOUR_BACKEND.vercel.app` |
+| `VITE_RESUME_MAX_BYTES` | `4194304` |
+| `VITE_POLICY_MAX_BYTES` | `4194304` |
+
+`BACKEND_ORIGIN` has no API suffix and no trailing slash. Vercel expands it in the API, admin and static proxy destinations. The configuration checks the filesystem before the SPA fallback, so actual assets load and refreshing nested React routes works.
+
+Session cookies use `SameSite=Lax` through the frontend proxy. The backend also exposes rotated CSRF tokens in response headers. Public `VITE_` variables belong in the frontend project. Django, Neon, Blob and Groq secrets belong in the backend project.
+
+## 5. Configure backend environment variables
+
+| Name | Value or purpose |
 | --- | --- |
 | `DJANGO_SETTINGS_MODULE` | `config.settings.production` |
-| `DJANGO_SECRET_KEY` | A stable random secret of at least 50 characters |
-| `DJANGO_ALLOWED_HOSTS` | Your production hostname, without `https://` |
-| `CSRF_TRUSTED_ORIGINS` | Your exact production origin, including `https://` |
-| `DATABASE_URL` | Pooled PostgreSQL connection URL |
-| `GROQ_API_KEY` | Your provider key |
-| `GROQ_MODEL` | A tool-calling model supported by your Groq account |
-| `BLOB_READ_WRITE_TOKEN` | Private Blob store token, added when connecting the store |
+| `DJANGO_SECRET_KEY` | Stable random secret of at least 50 characters |
+| `DJANGO_ALLOWED_HOSTS` | Backend hostname and permitted custom hosts, without schemes |
+| `CORS_ALLOWED_ORIGINS` | Exact frontend HTTPS origin |
+| `CSRF_TRUSTED_ORIGINS` | Exact frontend HTTPS origin |
+| `DATABASE_URL` | Pooled Neon runtime URL |
+| `BLOB_READ_WRITE_TOKEN` | Private Blob credential unless using project OIDC |
+| `GROQ_API_KEY` | Server-side provider credential |
+| `GROQ_MODEL` | An available model with native tool calling |
+| `RESUME_MAX_BYTES` | `4194304` |
+| `POLICY_MAX_BYTES` | `4194304` |
 
-Generate the Django secret locally, then enter it directly in Vercel's secret environment field.
+Optional tuning variables are listed in `backend/.env.example`. PostgreSQL-backed counters share rate limits across serverless instances. The defaults are 20 login attempts per IP per ten minutes, 10 registrations per IP per hour, 300 general API requests per account or IP per minute, and 12 assistant requests per account or IP per minute. Exhausted limits return 429 and `Retry-After`. A limiter database failure returns a safe 503. Health checks separately report database connectivity.
 
-```sh
-python3 -c 'import secrets; print(secrets.token_urlsafe(64))'
-```
+Runtime connections disable persistent Django connections, server-side cursors and automatic prepared statements for transaction pooling. Production verifies database TLS certificates. HTTPS, secure HttpOnly session cookies, exact credentialed CORS, CSRF and private/no-store API responses are configured by the backend. Unexpected API errors return safe JSON and a request ID. AI turns have a 240-second budget inside the 300-second function limit, and automatic SDK retries are disabled so rate-limit responses can reach the caller promptly.
 
-Vercel deployment and production hostnames are also added to Django's allowed hosts from Vercel's system environment. Add custom domains explicitly. The frontend uses `/api`, with same-origin cookies. Secret values must never use a `VITE_` prefix because Vite exposes those variables to browsers.
+## 6. Apply production migrations separately
 
-## 5. Connect private Blob storage
-
-Create a **private** Blob store in Vercel Storage and connect it to the project. Use a separate store for previews when the preview database is separate. Production settings automatically select private Blob storage when `VERCEL=1`. Django continues to enforce file download permissions.
-
-Server uploads are capped at 4 MiB in the Vercel configuration on both frontend and backend. Vercel Functions have a 4.5 MB request limit. The existing local development defaults are 5 MiB for resumes and 10 MiB for policies. Supporting larger files on Vercel requires a direct-to-Blob upload flow.
-
-## 6. Apply database migrations
-
-Use a private local environment file for the intended production database. Set the production Django variables, `DATABASE_URL`, and `DIRECT_DATABASE_URL`. The direct URL must identify the same database as the pooled URL. Export the values before running commands from `backend/`.
+Prepare a private `backend/.env.production.local` with the backend production variables and `DIRECT_DATABASE_URL`. Export it in a fresh shell. Review the target and plan before applying changes.
 
 ```sh
+cd backend
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python manage.py check --deploy
-.venv/bin/python manage.py migrate --plan
-.venv/bin/python manage.py migrate
-.venv/bin/python manage.py createsuperuser
+set -a
+. ./.env.production.local
+set +a
+.venv/bin/python manage.py check --deploy --settings=config.settings.production
+.venv/bin/python manage.py migrate --plan --settings=config.settings.production
+.venv/bin/python manage.py migrate --noinput --settings=config.settings.production
 ```
 
-The migration changes the selected database. Review its target and plan first. Vercel builds collect static files automatically. Database migrations run separately so preview builds and simultaneous deployments do not run them against production.
+The new `accounts.0002_requestratelimit` migration adds the shared counters. Apply it before serving the prepared backend. Existing application tables and records are retained. These commands use the direct Neon connection through `backend/manage.py` and `config/database.py`.
 
-Create a Recruiter account through Django Admin after creating your administrator. Use a unique password for each real account. The development seed command is disabled under production settings.
+Create an administrator with `manage.py createsuperuser` if required, and create Recruiter accounts through the existing administration workflow. The development seed command is disabled in production.
 
-## 7. Copy existing private uploads when retaining the database
+## 7. Transfer existing private uploads
 
-Export the production Blob token in the same local shell. Use the actual directory holding the files referenced by that database. These commands preserve stored file names and retain the local originals.
+When retaining a database with existing file references, export the private Blob credential in the same shell. Run from `backend` with the actual source directory.
 
 ```sh
 .venv/bin/python manage.py copy_private_media_to_blob --source ./private-media --dry-run
 .venv/bin/python manage.py copy_private_media_to_blob --source ./private-media
 ```
 
-The copy can be rerun. It skips identical bytes and stops if a target contains different bytes or a source file is missing. Retry after addressing the reported file. If a fresh production database has no uploads, this step has no files to copy.
+The command preserves stored paths and local originals, skips identical target bytes, and stops on missing sources or conflicting target content. Existing passage indexes stay in Neon. New policies are parsed and indexed synchronously with a 12-second parser timeout and an eight-second CPU budget. Scanned PDFs produce an OCR-required processing error.
 
-## 8. Deploy and verify
+Production uploads are capped at 4 MiB to fit under Vercel's 4.5 MB Function request limit. Larger production uploads require a direct-to-Blob flow. Local defaults remain 5 MiB for resumes and 10 MiB for policies.
 
-Deploy from Vercel after the environment and database are ready. On the resulting HTTPS domain, verify the following.
+## 8. Deploy and verify when authorized
 
-1. `/api/health/` returns `{"status":"ok"}`.
-2. Recruiter and candidate sign-in work, including CSRF-protected writes and logout.
-3. Jobs and Candidates show the intended database records.
-4. Import the demo CSV against a database containing its UX Researcher job ID. Previously imported demo emails are correctly rejected as duplicates.
-5. Upload a small policy and resume, redeploy, and verify both files still open with the correct permissions.
-6. Ask the assistant a database question and a policy question. Verify sources, unknown answers, and Confirm/Cancel for a stage change.
-7. Refresh a nested React URL and check `/admin/` static assets.
+Deploy the backend first. Its `/api/health/` endpoint must return HTTP 200 and `{"status":"ok"}`. Then deploy the frontend with `BACKEND_ORIGIN` pointing to that backend. The frontend `/api/health/` must return the same response.
 
-Use Vercel runtime logs to investigate failed requests. Check database connectivity, secret configuration and private Blob access before promoting a deployment. Configure uptime checks, provider quota alerts, and production access controls for the intended users. Login endpoints currently lack application-level rate limiting, and the assistant's default local-memory throttle is per instance. Configure a shared throttle backend and login abuse protection before a broad public launch.
+Verify the following on the frontend origin.
 
-## 9. Ship updates
+1. Recruiter and candidate login, logout and role-restricted operations.
+2. Jobs and Candidates read the intended Neon records.
+3. Nested page refreshes and admin assets work.
+4. CSV mapping, row errors, confirmation and persisted candidates work. The eight-row `frontend/public/demo-candidates.csv` uses the existing UX Researcher job UUID. With new candidate emails, it yields five valid records and three intentional invalid/duplicate records. Repeated imports detect existing emails.
+5. PDF upload, indexing and private downloads survive redeployment. Candidate resumes remain ownership-restricted.
+6. Groq returns live-data and policy answers with citations, and admits unsupported answers.
+7. Stage proposals leave candidates unchanged until explicit approval. Cancel and stale-version checks work.
+8. Excess requests return 429 with `Retry-After`. API errors remain sanitized.
 
-Push a feature branch to generate a preview with isolated data. Run CI and preview checks, review any migration plan, then merge to the production branch. Apply backward-compatible database migrations separately. Vercel can roll back application deployments, while database recovery follows the database provider's backup procedure.
+## 9. Operate and update
+
+Review runtime logs, database health, Blob usage and Groq quota. Application exception messages omit request bodies and credentials. Periodically remove counters that expired more than a day earlier.
+
+```sh
+.venv/bin/python manage.py prune_rate_limits
+```
+
+Use reviewed branches and isolated Preview resources. GitHub Actions runs frontend tests, lint and build, plus backend migration checks and tests. Configure branch protection and deployment checks when production promotion should wait for CI. Apply backward-compatible migrations separately. Application rollback and database recovery are separate operations.
 
 ## References
 
 - [Django on Vercel](https://vercel.com/docs/frameworks/full-stack/django)
-- [Vercel Services](https://vercel.com/docs/services)
+- [Vercel project configuration](https://vercel.com/docs/project-configuration/vercel-json)
+- [Function limits](https://vercel.com/docs/functions/limitations)
 - [Private Blob Python SDK](https://vercel.com/docs/vercel-blob/python-sdk-reference)
-- [Vercel Function limits](https://vercel.com/docs/functions/limitations)
+
+## Local preparation verification
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 59 passed against disposable local PostgreSQL |
+| Frontend unit tests | 8 passed |
+| Browser suite | 14 passed, 2 opt-in live tests skipped |
+| Frontend lint and production build | Passed |
+| Vercel-mode frontend build | Passed with an HTTPS backend origin |
+| Missing/local backend origin guard | Invalid localhost origin rejected |
+| Django production deployment check and static collection | Passed |
+| Frontend/backend Vercel JSON schema checks | Passed |
+| Frontend build and publishable-source credential scans | Passed |
+| Additional live Groq checks | Provider HTTP 429 responses blocked completion |
+
+The new database migration is generated and remains unapplied to the existing application database. This two-project configuration has been prepared locally and awaits authorized deployment and platform smoke tests. Production environment values and project repository links must be configured before release. Large production uploads above 4 MiB require a direct-to-Blob flow.
+
+## Prepared file inventory
+
+`M` identifies a modified file, `A` an added file, and `D` the obsolete root configuration removed for this architecture.
+
+```text
+M .gitignore
+M .vercelignore
+M README.md
+M backend/.env.example
+M backend/apps/accounts/models.py
+M backend/config/settings/base.py
+M backend/config/settings/production.py
+M backend/config/urls.py
+M backend/portal/ai/agent.py
+M backend/portal/ai/client.py
+M backend/portal/assistant.py
+M backend/portal/auth.py
+M backend/portal/http.py
+M backend/tests/browser_server.py
+M backend/tests/test_assistant_groq.py
+M backend/tests/test_blob_storage.py
+M backend/tests/test_policy_rag.py
+M docs/vercel-deployment.md
+M frontend/.env.example
+M frontend/src/config/api.ts
+M frontend/src/features/candidate/model.ts
+M frontend/src/features/documents/Documents.tsx
+M frontend/src/services/api.ts
+M frontend/vite.config.ts
+D vercel.json
+A backend/.vercelignore
+A backend/apps/accounts/management/commands/prune_rate_limits.py
+A backend/apps/accounts/migrations/0002_requestratelimit.py
+A backend/common/errors.py
+A backend/common/middleware.py
+A backend/common/rate_limits.py
+A backend/tests/test_production.py
+A backend/vercel.json
+A frontend/.vercelignore
+A frontend/src/test/api.test.ts
+A frontend/vercel.json
+```

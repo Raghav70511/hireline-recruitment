@@ -8,8 +8,11 @@ import { State } from "@/components/feedback/State";
 import { Modal } from "@/components/ui/Dialog";
 import type { Doc } from "@/types";
 import { dateLabel } from "@/utils/display";
-const maxPolicyBytes =
+const configuredPolicyBytes =
   Number(import.meta.env.VITE_POLICY_MAX_BYTES) || 10 * 1024 * 1024;
+const maxPolicyBytes = import.meta.env.PROD
+  ? Math.min(configuredPolicyBytes, 4 * 1024 * 1024)
+  : configuredPolicyBytes;
 export function Documents() {
   const docs = useList("documents"),
     write = useWrite(),

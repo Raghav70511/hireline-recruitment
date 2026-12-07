@@ -48,12 +48,12 @@ def client(config):
         api_key=key,
         base_url="https://api.groq.com",
         timeout=config.timeout,
-        max_retries=1,
+        max_retries=0,
         _strict_response_validation=True,
     )
 
 
-def completion(api, config, messages, tools):
+def completion(api, config, messages, tools, timeout=None):
     try:
         response = api.chat.completions.create(
             model=config.model,
@@ -64,6 +64,7 @@ def completion(api, config, messages, tools):
                 else {"response_format": {"type": "json_object"}}
             ),
             max_completion_tokens=config.tokens,
+            timeout=config.timeout if timeout is None else min(config.timeout, timeout),
         )
     except groq.RateLimitError:
         raise Problem("The AI provider is busy. Please try again later.", 429) from None

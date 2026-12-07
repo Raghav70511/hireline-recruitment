@@ -73,8 +73,11 @@ export type Profile = z.infer<typeof profileSchema> & {
   accountId: string;
 };
 export type Submission = z.infer<typeof applicationSchema>;
-export const maxResumeBytes =
+const configuredResumeBytes =
   Number(import.meta.env.VITE_RESUME_MAX_BYTES) || 5 * 1024 * 1024;
+export const maxResumeBytes = import.meta.env.PROD
+  ? Math.min(configuredResumeBytes, 4 * 1024 * 1024)
+  : configuredResumeBytes;
 export const fileSchema = z.object({
   name: z.string().regex(/\.(pdf|docx)$/i, "Choose a PDF or DOCX resume"),
   size: z

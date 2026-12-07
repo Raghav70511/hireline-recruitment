@@ -239,7 +239,7 @@ class PolicyTests(PolicyWorkspace):
         doc = self.upload("archive.txt", b"Orientation runs on Monday.")
         chunk = str(doc.chunks.get().pk)
 
-        def complete(api, config, messages, definitions):
+        def complete(api, config, messages, definitions, timeout=None):
             if definitions:
                 return ChatCompletionMessage(
                     role="assistant",

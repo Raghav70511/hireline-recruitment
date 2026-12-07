@@ -19,6 +19,10 @@ def main():
     connection.settings_dict["TEST"]["NAME"] = "test_portals_" + uuid4().hex
     with TemporaryDirectory() as media:
         settings.MEDIA_ROOT = media
+        settings.LOGIN_RATE_LIMIT = 1000
+        settings.REGISTRATION_RATE_LIMIT = 1000
+        settings.API_RATE_LIMIT = 10000
+        settings.AI_RATE_LIMIT = 1000
         db = setup_databases(verbosity=0, interactive=False)
         try:
             call_command("seed_demo_data")

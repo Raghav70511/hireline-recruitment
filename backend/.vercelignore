@@ -1,0 +1,9 @@
+.env
+.env.*
+.vercel
+.venv
+.local
+__pycache__
+private-media
+staticfiles
+tests
