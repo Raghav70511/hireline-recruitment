@@ -158,7 +158,7 @@ Keep previews on separate databases, Blob stores and secrets. Configure backups 
 
 ## Production URLs
 
-- Frontend: https://hireline-recruitment.vercel.app
+- Frontend: https://hireline-recruitment-web.vercel.app
 - Backend: https://hireline-recruitment-api.vercel.app
 - API health: https://hireline-recruitment-api.vercel.app/api/health/
 - Source: https://github.com/Raghav70511/hireline-recruitment

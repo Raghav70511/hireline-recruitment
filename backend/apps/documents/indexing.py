@@ -1,4 +1,5 @@
 import hashlib
+import importlib.util
 import json
 import os
 from itertools import islice
@@ -51,9 +52,28 @@ def chunks(blocks, size, overlap):
 
 
 def parse(kind, data):
+    # Vercel injects bundled dependencies into the parent interpreter's sys.path.
+    # An isolated child does not inherit those paths. Pass only installed parser
+    # package roots, keeping credentials and arbitrary PYTHONPATH out of the child.
+    dependencies = sorted(
+        {
+            str(Path(importlib.util.find_spec(package).origin).resolve().parent.parent)
+            for package in ("pypdf", "docx")
+        }
+    )
+    bootstrap = (
+        "import json,runpy,sys; "
+        "paths,script,kind=sys.argv[1:]; "
+        "sys.path[:0]=json.loads(paths); "
+        "sys.argv=[script,kind]; "
+        "runpy.run_path(script,run_name='__main__')"
+    )
     try:
         proc = subprocess.run(
-            [sys.executable, "-I", str(Path(__file__).with_name("extract.py")), kind],
+            [
+                sys.executable, "-I", "-S", "-c", bootstrap,
+                json.dumps(dependencies), str(Path(__file__).with_name("extract.py")), kind,
+            ],
             input=data,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,

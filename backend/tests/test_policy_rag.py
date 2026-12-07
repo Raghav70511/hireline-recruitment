@@ -11,7 +11,7 @@ from django.test import override_settings, SimpleTestCase
 from pypdf import PdfWriter, PdfReader
 
 from apps.documents.extract import MAX_BYTES, InvalidDocument, extract
-from apps.documents.indexing import chunks, index_document
+from apps.documents.indexing import chunks, index_document, parse
 from apps.documents.models import Document
 from portal.ai import agent, tools
 from portal.ai.policy import UNKNOWN
@@ -22,6 +22,17 @@ SAMPLES = Path(__file__).resolve().parents[2] / "docs/demo-policies"
 
 
 class ExtractionTests(SimpleTestCase):
+    def test_isolated_parser_loads_pdf_and_word_dependencies(self):
+        # The worker disables site initialization, matching a serverless child
+        # that cannot see the parent's injected dependency paths.
+        for kind, filename, expected in [
+            ("PDF", "Interview Policy.pdf", "two interview rounds"),
+            ("DOCX", "Recruitment and Hiring Policy.docx", "compensation amount"),
+        ]:
+            with self.subTest(kind=kind):
+                blocks = parse(kind, (SAMPLES / filename).read_bytes())
+                self.assertIn(expected, " ".join(block[-1] for block in blocks))
+
     def test_pdf_page_number_after_empty_page(self):
         writer = PdfWriter()
         writer.add_blank_page(612, 792)
