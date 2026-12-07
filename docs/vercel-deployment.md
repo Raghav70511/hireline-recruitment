@@ -161,7 +161,7 @@ Use reviewed branches and isolated Preview resources. GitHub Actions runs fronte
 
 | Check | Result |
 | --- | --- |
-| Backend tests | 59 passed against disposable local PostgreSQL |
+| Backend tests | 60 passed against disposable local PostgreSQL |
 | Frontend unit tests | 8 passed |
 | Browser suite | 14 passed, 2 opt-in live tests skipped |
 | Frontend lint and production build | Passed |
@@ -170,9 +170,9 @@ Use reviewed branches and isolated Preview resources. GitHub Actions runs fronte
 | Django production deployment check and static collection | Passed |
 | Frontend/backend Vercel JSON schema checks | Passed |
 | Frontend build and publishable-source credential scans | Passed |
-| Additional live Groq checks | Provider HTTP 429 responses blocked completion |
+| Production live Groq checks | Database citations, newly uploaded PDF citations and unknown answers passed; intermittent provider errors/conservative unknown answers also observed |
 
-The new database migration is generated and remains unapplied to the existing application database. This two-project configuration has been prepared locally and awaits authorized deployment and platform smoke tests. Production environment values and project repository links must be configured before release. Large production uploads above 4 MiB require a direct-to-Blob flow.
+Production deployment completed on December 8, 2026. The `accounts.0002_requestratelimit` migration is applied. Both projects are linked to GitHub `main`, and production health checks return HTTP 200. Preview deployments are disabled until isolated resources are configured. Large production uploads above 4 MiB require a direct-to-Blob flow. See [the production release report](production-release.md) for verification results and limitations.
 
 ## Prepared file inventory
 
@@ -216,3 +216,10 @@ A frontend/.vercelignore
 A frontend/src/test/api.test.ts
 A frontend/vercel.json
 ```
+
+## Deployed projects
+
+- Frontend project `hireline-recruitment-web`: https://hireline-recruitment-web.vercel.app
+- Backend project `hireline-recruitment-api`: https://hireline-recruitment-api.vercel.app
+
+Both reuse pre-existing Vercel projects. The formerly failed duplicate backend project was renamed and configured as the frontend. The older single-project deployment is retained separately; no project was deleted. Production deployments use the authenticated Vercel integration and GitHub pushes. The local Vercel CLI is installed through `npx` but is signed out.

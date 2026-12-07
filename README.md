@@ -164,3 +164,5 @@ Keep previews on separate databases, Blob stores and secrets. Configure backups 
 - Source: https://github.com/Raghav70511/hireline-recruitment
 
 The two Vercel projects deploy the `frontend` and `backend` directories independently. Preview deployments require separate database and storage credentials.
+
+Production verification and current limitations are documented in [the release report](docs/production-release.md). Download the [eight-row messy demo CSV](frontend/public/demo-candidates.csv) and [sample interview policy PDF](docs/demo-policies/Interview%20Policy.pdf).
