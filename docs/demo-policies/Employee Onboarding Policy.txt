@@ -1,0 +1,7 @@
+Fictional demonstration policy for Hireline
+
+Employee onboarding documents
+New hires submit a signed offer letter and a completed emergency contact form before orientation.
+
+Orientation
+The recruiter sends the orientation schedule after both onboarding documents are received.
