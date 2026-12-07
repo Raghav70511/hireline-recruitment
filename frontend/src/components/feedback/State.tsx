@@ -1,3 +1,4 @@
+import { ScreenSkeleton } from "@/components/feedback/Skeleton";
 export function State({
   error,
   loading = false,
@@ -12,9 +13,7 @@ export function State({
       {error.message}
     </p>
   ) : loading ? (
-    <p role="status" className="empty">
-      Loading workspace…
-    </p>
+    <ScreenSkeleton />
   ) : empty ? (
     <p className="empty">{empty}</p>
   ) : null;

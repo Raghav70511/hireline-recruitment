@@ -329,6 +329,7 @@ export function Dashboard() {
               <p>Latest workspace updates</p>
             </div>
           </div>
+          {!activity.data.length && <State empty="No activity recorded yet." />}
           {activity.data.slice(0, 4).map((a) => (
             <div className="event" key={a.id}>
               <span>

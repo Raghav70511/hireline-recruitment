@@ -1,5 +1,0 @@
-name,email,phone,jobId,skills,experience,notice,availability,stage,date,notes
-"  alex winter ",ALEX.WINTER@example.com,+1 (202) 555-0175,frontend engineer,"React, TypeScript",4,15,available,applied,2026-12-01,
-Nina Stone,nina.stone@example.com,202-555-0176,JOB-101,Figma,3,30,Serving notice,SHORTLISTED,2026-12-01,
-Alex Winter,alex.winter@example.com,2025550175,JOB-102,React,4,15,Available,Applied,2026-12-01,Duplicate
-,broken-email,abc,Unknown role,,2,soon,Available,Screened,2026-12-01,Review missing fields

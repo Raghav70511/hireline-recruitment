@@ -57,7 +57,7 @@ export function Apply() {
           <Check size={18} />
         </span>
         <h1>{complete ? "Application submitted" : "Already applied"}</h1>
-        <p>{j?.title} · DEFITEX</p>
+        <p>{j?.title}</p>
         <Link
           className="btn primary"
           to={"/candidate/applications/" + (complete || app?.id)}
@@ -123,7 +123,7 @@ export function Apply() {
       </Link>
       <Heading
         title={"Apply for " + j.title}
-        description={"DEFITEX · " + j.department + " · " + j.location}
+        description={j.department + " · " + j.location}
       />
       <div className="steps">
         {["Personal information", "Resume", "Experience", "Review"].map(
@@ -346,16 +346,18 @@ export function ApplicationDetails() {
               "Last updated": dateLabel(a.updated),
             }}
           />
-          <div className="resume-summary">
-            <FileText size={17} />
-            <span>
-              {a.resume.name}
-              <small>
-                {a.resume.type} · {Math.ceil(a.resume.size / 1024)} KB ·
-                Uploaded {dateLabel(a.resume.date)}
-              </small>
-            </span>
-          </div>
+          {a.resume && (
+            <div className="resume-summary">
+              <FileText size={17} />
+              <span>
+                {a.resume.name}
+                <small>
+                  {a.resume.type} · {Math.ceil(a.resume.size / 1024)} KB ·
+                  Uploaded {dateLabel(a.resume.date)}
+                </small>
+              </span>
+            </div>
+          )}
         </section>
         <section className="panel padded">
           <h2>Application timeline</h2>

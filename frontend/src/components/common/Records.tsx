@@ -1,3 +1,4 @@
+import { baseUrl } from "@/config/api";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -145,6 +146,8 @@ export function Records({ group }: { group: "jobs" | "candidates" }) {
     getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageIndex: 0, pageSize: 8 } },
   });
+  if (!jobs.data || !cs.data)
+    return <State loading error={jobs.error || cs.error} />;
   return (
     <>
       <Heading
@@ -304,7 +307,9 @@ export function Records({ group }: { group: "jobs" | "candidates" }) {
           </h2>
           <dl className="details">
             {Object.entries(selected)
-              .filter(([k]) => !["version", "title", "name"].includes(k))
+              .filter(
+                ([k]) => !["version", "resumeId", "title", "name"].includes(k),
+              )
               .map(([k, v]) => (
                 <div key={k}>
                   <dt>
@@ -319,9 +324,20 @@ export function Records({ group }: { group: "jobs" | "candidates" }) {
                     }[k] || k}
                   </dt>
                   <dd>
-                    {k === "jobId"
-                      ? jobs.data?.find((j) => j.id === v)?.title
-                      : String(v || (v === 0 ? "0" : "—"))}
+                    {k === "jobId" ? (
+                      jobs.data?.find((j) => j.id === v)?.title
+                    ) : k === "submittedResume" &&
+                      "resumeId" in selected &&
+                      selected.resumeId ? (
+                      <a
+                        className="text-link"
+                        href={baseUrl + "/files/resume/" + selected.resumeId}
+                      >
+                        {String(v)}
+                      </a>
+                    ) : (
+                      String(v || (v === 0 ? "0" : "—"))
+                    )}
                   </dd>
                 </div>
               ))}

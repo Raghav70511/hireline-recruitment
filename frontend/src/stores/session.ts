@@ -1,36 +1,32 @@
 import { create } from "zustand";
 import type { Role } from "@/types";
-const key = "hireline.session";
-function current() {
-  return (localStorage.getItem(key) ||
-    sessionStorage.getItem(key)) as Role | null;
-}
+import { api } from "@/services/api";
+
+export type Account = { id: string; role: Role; name: string; email: string };
 export const useSession = create<{
-  token: string;
+  account: Account | null;
   role: Role | null;
-  login: (role: Role, remember?: boolean, token?: string) => void;
-  logout: () => void;
+  login: (account: Account) => void;
+  logout: () => Promise<void>;
 }>((set) => ({
-  role: current(),
-  token:
-    localStorage.getItem(key + ".token") ||
-    sessionStorage.getItem(key + ".token") ||
-    "",
-  login: (role, remember = false, token = "") => {
-    localStorage.removeItem(key + ".token");
-    sessionStorage.removeItem(key + ".token");
-    localStorage.removeItem(key);
-    sessionStorage.removeItem(key);
-    (remember ? localStorage : sessionStorage).setItem(key, role);
-    (remember ? localStorage : sessionStorage).setItem(key + ".token", token);
-    localStorage.setItem("hireline.visited", "1");
-    set({ role, token });
+  account: null,
+  role: null,
+  login: (account) => {
+    set({ account, role: account.role });
+    localStorage.setItem("hireline.auth-change", crypto.randomUUID());
   },
-  logout: () => {
-    localStorage.removeItem(key + ".token");
-    sessionStorage.removeItem(key + ".token");
-    localStorage.removeItem(key);
-    sessionStorage.removeItem(key);
-    set({ role: null, token: "" });
+  logout: async () => {
+    try {
+      await api("auth/logout", "POST");
+      set({ account: null, role: null });
+      localStorage.setItem("hireline.auth-change", crypto.randomUUID());
+      window.location.replace("/");
+    } catch (error) {
+      window.alert((error as Error).message);
+    }
   },
 }));
+export async function refreshSession() {
+  const { account } = await api<{ account: Account | null }>("auth/me");
+  useSession.setState({ account, role: account?.role ?? null });
+}

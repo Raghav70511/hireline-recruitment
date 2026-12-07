@@ -87,7 +87,10 @@ export function RecordForm({
           {
             path: group + (record ? "/" + record.id : ""),
             method: record ? "PATCH" : "POST",
-            body,
+            body:
+              record && "version" in record
+                ? { ...body, version: record.version }
+                : body,
           },
           { onSuccess: done },
         ),

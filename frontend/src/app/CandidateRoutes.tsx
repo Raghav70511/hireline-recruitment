@@ -19,13 +19,7 @@ const Profile = lazy(() =>
 );
 export default function CandidateRoutes() {
   const role = useSession((s) => s.role);
-  if (role !== "Candidate")
-    return (
-      <Navigate
-        replace
-        to={role ? "/recruiter/dashboard" : "/candidate/login"}
-      />
-    );
+  if (role !== "Candidate") return <Navigate replace to="/candidate/login" />;
   return (
     <Routes>
       <Route element={<CandidateLayout />}>

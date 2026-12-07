@@ -1,3 +1,5 @@
+import { baseUrl } from "@/config/api";
+import { InlineSkeleton } from "@/components/feedback/Skeleton";
 import { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
@@ -8,73 +10,81 @@ import {
   ArrowRight,
   ShieldCheck,
 } from "lucide-react";
-import { useWrite } from "@/services/api";
+import { useQuery } from "@tanstack/react-query";
+import { api, useWrite } from "@/services/api";
 import { useSession } from "@/stores/session";
 import { Heading } from "@/components/common/Parts";
 import { State } from "@/components/feedback/State";
 import type { Reply, Action } from "@/types";
-type Message = Reply & { id: string; who: "You" | "Assistant" };
+type Message = Reply & { mode?: string; id: string; who: "You" | "Assistant" };
 type Chat = { id: string; messages: Message[] };
-const fresh = (): Chat => ({ id: crypto.randomUUID(), messages: [] });
-const key = "hireline.chats";
+
 const questions = [
   "Which candidates can join within 15 days?",
-  "How many candidates are in the interview stage?",
-  "Show candidates with React experience.",
+  "How many applications are in the interview stage?",
+  "Show candidates who know React and can join within ten days.",
   "Which jobs are currently open?",
   "What is our interview policy?",
+  "How many interview rounds are required?",
+  "What is our recruitment approval process?",
+  "What documents are required during onboarding?",
   "Move a candidate to the interview stage.",
 ];
 export function Assistant() {
-  const [chats, setChats] = useState<Chat[]>(
-    () => JSON.parse(localStorage.getItem(key) || "null") || [fresh()],
-  );
-  const [id, setId] = useState(chats[0].id),
+  const history = useQuery({
+    queryKey: ["assistant-conversations"],
+    queryFn: () => api<Chat[]>("assistant/conversations"),
+  });
+  const chats = history.data ?? [];
+  const [id, setId] = useState<string | null>(null),
     [prompt, setPrompt] = useState("");
-  const chat = chats.find((c) => c.id === id)!;
-  const ask = useWrite<Reply>(),
-    action = useWrite<Action>(),
+  const chat = chats.find((c) => c.id === (id ?? chats[0]?.id));
+  const ask = useWrite<{ id: string }>(),
+    action = useWrite(),
     can = useSession((s) => s.role === "Recruiter");
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(chats));
     end.current?.scrollIntoView({ block: "nearest" });
-  }, [chats]);
-  function update(fn: (m: Message[]) => Message[]) {
-    setChats((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, messages: fn(c.messages) } : c)),
-    );
-  }
+  }, [chat?.id, chat?.messages.length]);
+  const pendingTurn = useRef<{
+    text: string;
+    conversation?: string;
+    requestId: string;
+  } | null>(null);
   async function send(text: string) {
     if (!text.trim() || ask.isPending) return;
-    setPrompt("");
-    update((m) => [...m, { who: "You", id: crypto.randomUUID(), text }]);
+    if (
+      !pendingTurn.current ||
+      pendingTurn.current.text !== text ||
+      pendingTurn.current.conversation !== chat?.id
+    ) {
+      pendingTurn.current = {
+        text,
+        conversation: chat?.id,
+        requestId: crypto.randomUUID(),
+      };
+    }
     try {
-      const [reply] = await Promise.all([
-        ask.mutateAsync({ path: "assistant/chat", body: { prompt: text } }),
-        new Promise((r) => setTimeout(r, 300)),
-      ]);
-      update((m) => [
-        ...m,
-        { ...reply, who: "Assistant", id: crypto.randomUUID() },
-      ]);
+      const saved = await ask.mutateAsync({
+        path: "assistant/chat",
+        body: {
+          prompt: text,
+          conversationId: chat?.id,
+          requestId: pendingTurn.current.requestId,
+        },
+      });
+      pendingTurn.current = null;
+      setId(saved.id);
+      setPrompt("");
     } catch {
       setPrompt(text);
     }
   }
   function approve(a: Action, op: string) {
-    action.mutate(
-      { path: "assistant/actions/" + a.id + "/" + op },
-      {
-        onSuccess: (next) =>
-          update((ms) =>
-            ms.map((m) =>
-              m.action?.id === next.id ? { ...m, action: next } : m,
-            ),
-          ),
-      },
-    );
+    action.mutate({ path: "assistant/actions/" + a.id + "/" + op });
   }
+  if (history.isPending || history.error)
+    return <State loading={history.isPending} error={history.error} />;
   return (
     <>
       <Heading
@@ -87,9 +97,9 @@ export function Assistant() {
             className="btn"
             disabled={ask.isPending || action.isPending}
             onClick={() => {
-              const c = fresh();
-              setChats([c, ...chats]);
-              setId(c.id);
+              setId("");
+              setPrompt("");
+              pendingTurn.current = null;
               ask.reset();
               action.reset();
             }}
@@ -102,9 +112,10 @@ export function Assistant() {
             <button
               disabled={ask.isPending || action.isPending}
               key={c.id}
-              className={id === c.id ? "selected" : ""}
+              className={chat?.id === c.id ? "selected" : ""}
               onClick={() => {
                 setId(c.id);
+                pendingTurn.current = null;
                 ask.reset();
                 action.reset();
               }}
@@ -116,13 +127,16 @@ export function Assistant() {
         </aside>
         <section className="chat-main">
           <div className="chat-scroll">
-            {!chat.messages.length && (
+            {!chat?.messages.length && (
               <div className="chat-intro">
                 <span className="assistant-icon">
                   <Sparkles size={26} />
                 </span>
                 <h2>How can I help with hiring?</h2>
-                <p>Explore your workspace with the simulated assistant.</p>
+                <p>
+                  Groq receives relevant recruitment data and policy excerpts.
+                  Keep private details out of your message.
+                </p>
                 <div className="suggestions">
                   {questions.map((q) => (
                     <button key={q} onClick={() => send(q)}>
@@ -133,7 +147,7 @@ export function Assistant() {
                 </div>
               </div>
             )}
-            {chat.messages.map((m) => (
+            {chat?.messages.map((m) => (
               <article
                 className={"message " + (m.who === "You" ? "user" : "")}
                 key={m.id}
@@ -142,25 +156,41 @@ export function Assistant() {
                   {m.who === "Assistant" ? (
                     <>
                       <Sparkles size={14} />
-                      Hireline Assistant
+                      Hireline Assistant ·{" "}
+                      {m.mode === "groq"
+                        ? "Groq"
+                        : (m.mode ?? "local assistant")}
                     </>
                   ) : (
                     m.who
                   )}
                 </strong>
-                <p>{m.text}</p>
+                <p style={{ whiteSpace: "pre-line" }}>{m.text}</p>
                 {m.sources?.length ? (
                   <details>
                     <summary>
                       {m.sources.length} source
                       {m.sources.length === 1 ? "" : "s"}
                     </summary>
-                    {m.sources.map((s) => (
-                      <div className="source" key={s}>
-                        <FileText size={14} />
-                        {s}
-                      </div>
-                    ))}
+                    {m.sources.map((s, i) => {
+                      const ref = m.documentSources?.find(
+                        (source) => source.label === s,
+                      );
+                      return (
+                        <div className="source" key={i}>
+                          <FileText size={14} />
+                          {ref ? (
+                            <a
+                              href={baseUrl + "/files/policy/" + ref.documentId}
+                            >
+                              {s}
+                            </a>
+                          ) : (
+                            s
+                          )}
+                        </div>
+                      );
+                    })}
                   </details>
                 ) : null}
                 {m.action && (
@@ -186,7 +216,7 @@ export function Assistant() {
                         </button>{" "}
                         <button
                           className="btn"
-                          disabled={action.isPending}
+                          disabled={!can || action.isPending}
                           onClick={() => approve(m.action!, "cancel")}
                         >
                           Cancel
@@ -208,7 +238,9 @@ export function Assistant() {
                 )}
               </article>
             ))}
-            {ask.isPending && <p role="status">Checking workspace data…</p>}
+            {ask.isPending && (
+              <InlineSkeleton label="Checking workspace data" />
+            )}
             <State error={ask.error || action.error} />
             <div ref={end} />
           </div>
@@ -233,9 +265,6 @@ export function Assistant() {
               <Send size={16} />
             </button>
           </form>
-          <small className="sim-note">
-            Simulated assistant · Responses use local demo data.
-          </small>
         </section>
       </div>
     </>

@@ -265,21 +265,6 @@ progress::-webkit-progress-value {
 .notice-row .text-link {
   margin-top: 6px;
 }
-.skeleton {
-  color: var(--muted);
-  padding: 24px;
-  border-radius: 10px;
-  background: var(--card);
-  border: 1px solid var(--line);
-}
-.skeleton:after {
-  display: block;
-  content: "";
-  height: 72px;
-  background: var(--soft);
-  border-radius: 6px;
-  margin-top: 14px;
-}
 .login footer {
   margin-top: 15px;
 }

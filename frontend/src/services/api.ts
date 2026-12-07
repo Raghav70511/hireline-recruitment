@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { baseUrl } from "@/config/api";
-import { useSession } from "@/stores/session";
+
 import type { Job, Candidate, Doc, Activity } from "@/types";
 export async function api<T>(
   path: string,
@@ -11,20 +11,37 @@ export async function api<T>(
   const res = await fetch(baseUrl + "/" + path, {
     method,
     signal,
+    credentials: "same-origin",
     headers: {
-      "Content-Type": "application/json",
-      "X-Candidate-Session": useSession.getState().token,
-      "X-Demo-Role": useSession.getState().role || "",
+      ...(body instanceof FormData
+        ? {}
+        : { "Content-Type": "application/json" }),
+      ...(method === "GET"
+        ? {}
+        : {
+            "X-CSRFToken":
+              document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] || "",
+          }),
     },
     body:
       body === undefined
         ? method === "POST"
           ? "{}"
           : undefined
-        : JSON.stringify(body),
+        : body instanceof FormData
+          ? body
+          : JSON.stringify(body),
   });
-  const value = await res.json();
-  if (!res.ok) throw Error(value.message || "Request failed.");
+  const value = await res.json().catch(() => ({}));
+  if (!res.ok)
+    throw Error(
+      value.message ||
+        value.detail ||
+        Object.entries(value)
+          .map(([field, msg]) => field + " · " + msg)
+          .join(", ") ||
+        "Request failed (" + res.status + ").",
+    );
   return value;
 }
 type Lists = {

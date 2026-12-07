@@ -62,6 +62,11 @@ class User(AbstractUser):
         self.email = self.email.strip().lower()
         return super().save(*args, **kwargs)
 
+    @property
+    def portal_role(self):
+        """Django staff use the admin site irrespective of their domain role."""
+        return "Admin" if self.is_staff else self.role
+
     def get_full_name(self):
         return self.full_name
 

@@ -5,7 +5,7 @@ import { Heading, Badge } from "@/components/common/Parts";
 import { State } from "@/components/feedback/State";
 import { useList, useWrite } from "@/services/api";
 import { useSession } from "@/stores/session";
-import { fields, labels, clean, type Raw } from "./clean";
+import { fields, labels, clean, mapColumns, type Raw } from "./clean";
 export function ImportPage() {
   const cs = useList("candidates"),
     js = useList("jobs"),
@@ -36,16 +36,7 @@ export function ImportPage() {
         throw Error(parsed.errors[0]?.message || "The CSV is empty.");
       const h = parsed.meta.fields || [];
       setHeaders(h);
-      setMapping(
-        Object.fromEntries(
-          fields.map((k) => [
-            k,
-            h.find((x) =>
-              [k, labels[k]].some((s) => s.toLowerCase() === x.toLowerCase()),
-            ) || "",
-          ]),
-        ),
-      );
+      setMapping(mapColumns(h));
       setRows(parsed.data);
       setFile(f.name);
       setStep(1);
@@ -53,15 +44,17 @@ export function ImportPage() {
       setError((e as Error).message);
     }
   }
+  if (js.isPending || cs.isPending)
+    return <State loading error={js.error || cs.error} />;
   return (
     <>
       <Heading
         title="Import CSV"
         description="Map spreadsheet columns, review corrections, and import valid candidates."
       >
-        <a className="btn" href="/sample-candidates.csv" download>
+        <a className="btn" href="/candidate-import-template.csv" download>
           <Download size={15} />
-          Sample CSV
+          CSV template
         </a>
       </Heading>
       <div className="steps">
@@ -98,6 +91,30 @@ export function ImportPage() {
             {error}
           </p>
         )}
+        {step >= 2 &&
+          step <= 4 &&
+          checks.some((row) => row.errors.length > 0) && (
+            <div role="region" aria-label="Row validation errors">
+              <h3>Rows to skip</h3>
+              <ul>
+                {checks
+                  .filter((row) => row.errors.length > 0)
+                  .map((row) => (
+                    <li key={row.row}>
+                      <strong>
+                        Row {row.row}
+                        {row.value.email ? ` (${row.value.email})` : ""}
+                      </strong>
+                      <ul>
+                        {row.errors.map((message, index) => (
+                          <li key={index}>{message}</li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
         {step === 0 ? (
           <>
             <button
@@ -158,6 +175,7 @@ export function ImportPage() {
                 <label key={k}>
                   {labels[k]}
                   <select
+                    aria-label={labels[k]}
                     value={mapping[k]}
                     onChange={(e) =>
                       setMapping({ ...mapping, [k]: e.target.value })

@@ -18,6 +18,16 @@ python -c 'from secrets import token_urlsafe; print(token_urlsafe(60))'
 
 Put the generated value in `DJANGO_SECRET_KEY` in your private `.env`. Choose your own `DB_PASSWORD` and `DEMO_PASSWORD`. Quote values containing spaces or shell metacharacters. The local settings use the standard library environment reader and do not load the file automatically.
 
+### Neon connections
+
+In the private backend environment, set `DATABASE_URL` to the pooled PostgreSQL URL and `DIRECT_DATABASE_URL` to the unpooled URL for the same Neon endpoint and database. Copy the complete URLs, including `sslmode` and `channel_binding`, and single-quote them when sourcing the file from a shell. Export the environment before starting Django. Runtime connections use transaction pooling with server-side cursors and automatic statement preparation disabled. Django management commands for migrations select the direct URL automatically.
+
+Set `TEST_DATABASE_URL` to a local PostgreSQL connection with permission to create disposable test databases. A Unix socket path can be passed in the URL’s `host` query parameter. Percent-encode spaces as `%20`. Both Django tests and the Playwright test server use this connection. For a local-only setup, the existing `DB_*` variables still work when the URLs are empty.
+
+Changing the connection selects another database. Schema migrations create and update tables, and the seed command adds its development fixtures. To transfer additional local records, back up the original database with `pg_dump -Fc` and copy its private media directory. Restore to an empty development database or branch, validate counts and file references, then switch both URLs together. For an already populated target, reconcile conflicting primary keys, unique emails and referenced files before importing.
+
+### Local PostgreSQL
+
 With PostgreSQL running, execute these once as a PostgreSQL administrator. Use unused names for a fresh installation. The password supplied at the prompt must match your private configuration.
 
 ```sh
@@ -38,10 +48,10 @@ python manage.py check
 python manage.py migrate
 python manage.py seed_demo_data
 python manage.py createsuperuser
-python manage.py runserver 127.0.0.1:8000
+python manage.py runserver 127.0.0.1:8043
 ```
 
-Check `curl -i http://127.0.0.1:8000/api/health/`. A working database returns HTTP 200 and `{"status":"ok"}`. A failed connectivity check returns HTTP 503 and `{"status":"unavailable"}`. The query is a read-only `SELECT 1`. Use the separately created Django superuser at `/admin/`. The domain model screens are read-only. Viewing them requires staff access and the corresponding model permission or superuser privileges.
+Check `curl -i http://127.0.0.1:8043/api/health/`. A working database returns HTTP 200 and `{"status":"ok"}`. A failed connectivity check returns HTTP 503 and `{"status":"unavailable"}`. The query is a read-only `SELECT 1`. Use the separately created Django superuser at `/admin/`. The domain model screens are read-only. Viewing them requires staff access and the corresponding model permission or superuser privileges.
 
 ### Demo identities
 
@@ -52,16 +62,16 @@ Check `curl -i http://127.0.0.1:8000/api/health/`. A working database returns HT
 | Candidate | james@hireline.example |
 | Candidate | maya@hireline.example |
 
-Their initial password is the private `DEMO_PASSWORD` supplied when first seeded. All four accounts are non-staff. A rerun preserves existing passwords and edits. An imported/manual candidate profile is also present without a linked account. Browser demo accounts and passwords are documented in the frontend README and are independent.
+Their initial password is the private `DEMO_PASSWORD` supplied when first seeded. All four accounts are non-staff. A rerun preserves existing passwords and edits. An imported/manual candidate profile is also present without a linked account. Both portals authenticate these accounts through Django.
 
 The development-only seed command reserves deterministic UUIDs. It creates five jobs, six applications covering all stages, stage history, bookmarks, notifications and three real, harmless files in private storage. It never flushes tables. A PostgreSQL transaction and advisory lock serialize concurrent seed runs. A conflicting existing account email aborts the operation. On a handled failure newly written files are removed and database changes roll back. Filesystem crash recovery still needs reconciliation in a deployed system.
 
 ## Settings and operations
 
-- `config.settings.development` is the default for management commands. Configure `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and the five `DB_*` settings shown in [.env.example](.env.example).
+- `config.settings.development` is the default for management commands. Configure `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and the PostgreSQL connection settings shown in [.env.example](.env.example).
 - `config.settings.production` is the default for ASGI and WSGI entry points. Supply an explicit host list and a strong secret. Production disables DEBUG and demo seeding, requires HTTPS, sets secure session/CSRF cookies and HSTS, and configures PostgreSQL TLS with `verify-full`. Provision trust roots, verified DNS, HTTPS, static serving, backups and operational monitoring before deployment. Only explicitly listed CORS origins are permitted.
 - `PRIVATE_MEDIA_ROOT` can override the default `backend/private-media/`. Uploaded files have no public URL or Django media route. `RESUME_MAX_BYTES` defaults to 5 MiB. HR policy files are limited to 10 MiB.
-- Existing frontend configuration stays in mock mode. DRF defaults to authenticated access for future resources. No JWT, candidate login or recruitment API is implemented here.
+- Both portals use Django session authentication and CSRF protection. Vite proxies same-origin requests under /api to Django. Private file downloads check the signed-in account and role.
 
 ## Verify
 

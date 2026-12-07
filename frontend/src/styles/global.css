@@ -1343,3 +1343,13 @@ footer {
     margin-top: 12px;
   }
 }
+
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.auth-back:hover { color: var(--primary); }

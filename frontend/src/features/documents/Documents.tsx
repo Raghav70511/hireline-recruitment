@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { baseUrl } from "@/config/api";
+import { useRef, useState } from "react";
 import { FileText, Upload, Trash2 } from "lucide-react";
 import { useList, useWrite } from "@/services/api";
 import { useSession } from "@/stores/session";
@@ -7,6 +8,8 @@ import { State } from "@/components/feedback/State";
 import { Modal } from "@/components/ui/Dialog";
 import type { Doc } from "@/types";
 import { dateLabel } from "@/utils/display";
+const maxPolicyBytes =
+  Number(import.meta.env.VITE_POLICY_MAX_BYTES) || 10 * 1024 * 1024;
 export function Documents() {
   const docs = useList("documents"),
     write = useWrite(),
@@ -14,28 +17,26 @@ export function Documents() {
   const [selected, setSelected] = useState<Doc>(),
     [remove, setRemove] = useState<Doc>(),
     [error, setError] = useState(""),
-    [uploading, setUploading] = useState(false),
-    [now, tick] = useState(Date.now());
+    [uploading, setUploading] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const t = setInterval(() => tick(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
   async function upload(f?: File) {
     if (!can || !f || uploading) return;
     setError("");
     if (
       !/\.(pdf|docx|txt)$/i.test(f.name) ||
       f.size <= 0 ||
-      f.size > 10 * 1024 * 1024
+      f.size > maxPolicyBytes
     )
-      return setError("Choose a non-empty PDF, DOCX, or TXT file under 10 MB.");
+      return setError(
+        `Choose a non-empty PDF, DOCX, or TXT file up to ${maxPolicyBytes / (1024 * 1024)} MB.`,
+      );
     setUploading(true);
     try {
-      await new Promise((r) => setTimeout(r, 400));
+      const body = new FormData();
+      body.append("file", f);
       await write.mutateAsync({
         path: "documents",
-        body: { name: f.name, size: f.size },
+        body,
       });
     } catch (e) {
       setError((e as Error).message);
@@ -44,6 +45,7 @@ export function Documents() {
       if (input.current) input.current.value = "";
     }
   }
+  if (docs.isPending) return <State loading />;
   return (
     <>
       <Heading
@@ -70,7 +72,9 @@ export function Documents() {
                 ? "Uploading…"
                 : "Browse files or drag a document here"}
             </strong>
-            <small>PDF, DOCX, TXT · Up to 10 MB · Simulated processing</small>
+            <small>
+              PDF, DOCX, TXT · Up to {maxPolicyBytes / (1024 * 1024)} MB
+            </small>
           </button>
           <input
             hidden
@@ -81,7 +85,7 @@ export function Documents() {
           />
         </>
       )}
-      <State loading={docs.isLoading} error={docs.error} />
+      <State error={docs.error || write.error} />
       {error && (
         <p className="error" role="alert">
           {error}
@@ -117,7 +121,23 @@ export function Documents() {
                   <td>{Math.ceil(d.size / 1024)} KB</td>
                   <td>{dateLabel(d.date)}</td>
                   <td>
-                    <Badge value={now >= d.readyAt ? "Ready" : "Processing"} />
+                    <Badge value={d.status} />
+                    {d.status === "Ready" && <small> Indexed</small>}
+                    {d.error && <p role="status">{d.error}</p>}
+                    {can &&
+                      (d.status === "Pending" || d.status === "Failed") && (
+                        <button
+                          className="btn"
+                          disabled={write.isPending}
+                          onClick={() =>
+                            write.mutate({ path: "documents/" + d.id })
+                          }
+                        >
+                          {d.status === "Failed"
+                            ? "Retry indexing"
+                            : "Index document"}
+                        </button>
+                      )}
                   </td>
                   <td>
                     {can && (
@@ -138,7 +158,7 @@ export function Documents() {
             </tbody>
           </table>
         </div>
-        {!docs.isLoading && !docs.data?.length && (
+        {docs.data?.length === 0 && (
           <State empty="Your document library is empty." />
         )}
       </section>
@@ -147,10 +167,11 @@ export function Documents() {
           <p>
             {Math.ceil(selected.size / 1024)} KB · Uploaded {selected.date}
           </p>
-          <h3>{selected.section || "Document details"}</h3>
+
           <p>
-            {selected.content ||
-              "Upload metadata saved. Content extraction is simulated in this demo."}
+            <a className="btn" href={baseUrl + "/files/policy/" + selected.id}>
+              Open document
+            </a>
           </p>
         </Modal>
       )}

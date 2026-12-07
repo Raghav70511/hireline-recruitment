@@ -1,12 +1,8 @@
+import { ScreenSkeleton } from "@/components/feedback/Skeleton";
+import { Suspense } from "react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Link,
-  NavLink,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   Compass,
@@ -39,27 +35,16 @@ const nav = [
   ["settings", "Settings", Settings2],
 ] as const;
 export function useCandidateLogout() {
-  const logout = useSession((s) => s.logout),
-    go = useNavigate();
-  return async () => {
-    try {
-      await api("candidate/logout", "POST");
-    } catch {
-      // Local sign-out also clears expired demo sessions after a workspace reset.
-    } finally {
-      logout();
-      go("/candidate/login", { replace: true });
-    }
-  };
+  return useSession((s) => s.logout);
 }
 export function CandidateLayout() {
   const loc = useLocation(),
-    token = useSession((s) => s.token),
+    accountId = useSession((s) => s.account?.id),
     logout = useCandidateLogout();
   const [mobile, setMobile] = useState(false),
     [menu, setMenu] = useState(false);
   const q = useQuery({
-    queryKey: ["candidate-workspace", token],
+    queryKey: ["candidate-workspace", accountId],
     queryFn: ({ signal }) =>
       api<Workspace>("candidate/workspace", "GET", undefined, signal),
   });
@@ -156,9 +141,7 @@ export function CandidateLayout() {
         </header>
         <main>
           {q.isPending ? (
-            <div className="skeleton" role="status">
-              Loading candidate workspace…
-            </div>
+            <ScreenSkeleton />
           ) : q.error ? (
             <>
               <State error={q.error} />
@@ -167,7 +150,9 @@ export function CandidateLayout() {
               </button>
             </>
           ) : (
-            <Outlet context={q.data} />
+            <Suspense fallback={<ScreenSkeleton />}>
+              <Outlet context={q.data} />
+            </Suspense>
           )}
         </main>
       </div>

@@ -1,5 +1,7 @@
 # REST contract plan
 
+This document records the Phase 3 design. The current portal integration and setup are described in the [project guide](../README.md).
+
 **Available now:** `GET /api/health/` returns 200 with `{"status":"ok"}` after querying PostgreSQL, or 503 with `{"status":"unavailable"}`. Django Admin uses its own staff session. All recruitment endpoints below are proposed. The browsers continue using MSW.
 
 ## Wire conventions
@@ -30,7 +32,7 @@ Default lists return arrays to existing clients. Future opt-in `?page=1&pageSize
 | GET/POST candidate/saved-jobs, DELETE candidate/saved-jobs/:jobId | List/save/remove own bookmarks. Duplicate saves can return existing success. |
 | GET/POST candidate/applications, GET candidate/applications/:id | Accept Submission and return Application with original job, submitted details, resume version metadata, stage, applied/updated timestamps and candidate-visible history. Prevent same-profile/job duplicates. |
 | GET candidate/notifications, PATCH candidate/notifications/:id, POST candidate/notifications/read-all | Own notifications only; read updates are idempotent. Map stored interview/offer/rejection kinds to the frontend's stage event category while preserving descriptive titles. |
-| POST assistant/chat | Accept {prompt} and optionally a future conversationId. Return Reply{text,sources,action?}. Use authorized query tools and verifiable citations. A proposed action does not modify recruitment data. If conversation storage is added, scope future GET conversations and message history to requester. |
+| POST assistant/chat | Accept `{prompt, conversationId?}` and return `{id}`. Fetch `GET assistant/conversations` for owned messages, their sources and any approval card. |
 | POST assistant/actions/:id/confirm or /cancel | Empty body plus authenticated request. Resolve requester, permission, current state, expiry and expected application version. Return action outcome with candidateId/from/to/version and a single execution result. Map persisted Executed to mock confirmed and Cancelled to cancelled. |
 
 The frontend-to-backend mapping lists each current route, exact mock call and role. The architecture document covers CSV confirmation, stage transitions, safe AI actions, idempotency and auditing. No public reset operation or public privileged role selector is proposed.

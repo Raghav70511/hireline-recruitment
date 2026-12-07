@@ -61,7 +61,7 @@ export const registerSchema = z
     password: z.string().min(8, "Use at least eight characters").max(128),
     confirm: z.string(),
     terms: z.literal(true, {
-      errorMap: () => ({ message: "Accept the demo terms to register" }),
+      errorMap: () => ({ message: "Confirm registration to continue" }),
     }),
   })
   .refine((v) => v.password === v.confirm, {
@@ -98,7 +98,7 @@ export interface Application {
   jobId: string;
   job: Job;
   submitted: Submission;
-  resume: Resume;
+  resume: Resume | null;
   date: string;
   updated: string;
   stage: Stage;

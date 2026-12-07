@@ -1,6 +1,8 @@
+import { ScreenSkeleton } from "@/components/feedback/Skeleton";
 import { useSession } from "@/stores/session";
+import { PortalSelectionPage } from "@/features/auth/PortalSelectionPage";
 import { AuthLayout } from "@/layouts/AuthLayout";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RecruiterLayout } from "@/layouts/RecruiterLayout";
@@ -49,56 +51,62 @@ const Login = lazy(() =>
 );
 const client = new QueryClient({
   defaultOptions: {
-    queries: { retry: 1, staleTime: 15000 },
+    queries: { retry: 1, staleTime: 5000, refetchInterval: 30000 },
     mutations: { retry: false },
   },
 });
 window.addEventListener("storage", (e) => {
-  if (e.key === "hireline.data.v1") void client.invalidateQueries();
+  if (e.key === "hireline.auth-change") {
+    client.clear();
+    window.location.reload();
+  }
 });
 useSession.subscribe((next, prev) => {
-  if (next.token !== prev.token || next.role !== prev.role) client.clear();
+  if (next.account?.id !== prev.account?.id || next.role !== prev.role)
+    client.clear();
 });
 document.documentElement.dataset.theme =
   localStorage.getItem("hireline.theme") || "Light";
-if (
-  location.pathname === "/" &&
-  !useSession.getState().role &&
-  !localStorage.getItem("hireline.visited")
-) {
-  useSession.getState().login("Recruiter");
-  localStorage.setItem("hireline.visited", "1");
-}
 export function App() {
   const role = useSession((s) => s.role);
+  useEffect(() => {
+    if (role === "Admin") window.location.replace("/admin/");
+  }, [role]);
+  if (role === "Admin") return null;
   return (
     <QueryClientProvider client={client}>
       <BrowserRouter>
         <Suspense
           fallback={
-            <div className="empty" role="status">
-              Loading workspace…
-            </div>
+            <main>
+              <ScreenSkeleton />
+            </main>
           }
         >
           <Routes>
             <Route
               path="/"
               element={
-                <Navigate
-                  replace
-                  to={
-                    role === "Candidate"
-                      ? "/candidate/dashboard"
-                      : role
-                        ? "/recruiter/dashboard"
-                        : "/login"
-                  }
-                />
+                role ? (
+                  <Navigate
+                    replace
+                    to={
+                      role === "Candidate"
+                        ? "/candidate/dashboard"
+                        : "/recruiter/dashboard"
+                    }
+                  />
+                ) : (
+                  <PortalSelectionPage />
+                )
               }
             />
             <Route element={<AuthLayout />}>
-              <Route path="/login" element={<Login />} />
+              <Route
+                path="/login"
+                element={<Navigate replace to="/recruiter/login" />}
+              />
+              <Route path="/recruiter/login" element={<Login />} />
               <Route
                 path="/candidate/login"
                 element={<CandidateAuth key="login" />}
@@ -111,12 +119,10 @@ export function App() {
             <Route
               path="/recruiter"
               element={
-                role === "Candidate" ? (
-                  <Navigate replace to="/candidate/dashboard" />
-                ) : role ? (
+                role === "Recruiter" || role === "Viewer" ? (
                   <RecruiterLayout />
                 ) : (
-                  <Navigate replace to="/login" />
+                  <Navigate replace to="/recruiter/login" />
                 )
               }
             >

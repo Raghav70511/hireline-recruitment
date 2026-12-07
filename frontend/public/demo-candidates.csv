@@ -1,0 +1,9 @@
+name,email,phone,jobId,skills,experience,notice,availability,stage,date,notes
+  Aarav Mehta  ,AARAV.DEMO@example.com,9876501001,e2900e42-4a6d-52f0-b160-dbfecec0ef82,"React, JavaScript",2,0,Available, applied ,2026-12-08,Can join immediately
+PRIYA SHARMA,priya.demo@example.com,9876501002,e2900e42-4a6d-52f0-b160-dbfecec0ef82,"Python, Django",3,15,Serving notice,INTERVIEW,2026-12-08,Technical screening completed
+Neha Gupta,neha.demo@example.com,9876501003,e2900e42-4a6d-52f0-b160-dbfecec0ef82,"React, SQL",1,30,Serving notice,Applied,2026-12-08,Available within a month
+Rohan Verma,rohan.demo@example.com,9876501004,e2900e42-4a6d-52f0-b160-dbfecec0ef82,"Node.js, Express",4,60,Serving notice,Applied,2026-12-08,Long notice period
+Sneha Jain,sneha.demo@example.com,9876501005,e2900e42-4a6d-52f0-b160-dbfecec0ef82,"React, Python",2,0,Available,Interview,2026-12-08,Available now
+Aarav Mehta,aarav.demo@example.com,9876501001,e2900e42-4a6d-52f0-b160-dbfecec0ef82,"React, JavaScript",2,0,Available,Applied,2026-12-08,Intentional duplicate
+Karan Singh,invalid-email,9876501006,e2900e42-4a6d-52f0-b160-dbfecec0ef82,SQL,2,0,Available,Applied,2026-12-08,Intentional invalid email
+,missing.demo@example.com,9876501007,e2900e42-4a6d-52f0-b160-dbfecec0ef82,Python,1,0,Available,Applied,2026-12-08,Intentional missing name

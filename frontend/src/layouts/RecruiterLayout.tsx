@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { ScreenSkeleton, InlineSkeleton } from "@/components/feedback/Skeleton";
+import { Suspense, useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Search, X } from "lucide-react";
 import { Modal } from "@/components/ui/Dialog";
@@ -82,7 +83,9 @@ export function RecruiterLayout() {
           }}
         />
         <main>
-          <Outlet />
+          <Suspense fallback={<ScreenSkeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
       {search && (
@@ -108,7 +111,12 @@ export function RecruiterLayout() {
                 <small>{r.type}</small>
               </Link>
             ))}
-            {!results.length && <p>No matches found.</p>}
+            {(jobs.isPending || candidates.isPending) && (
+              <InlineSkeleton label="Loading search results" />
+            )}
+            {!jobs.isPending && !candidates.isPending && !results.length && (
+              <p>No matches found.</p>
+            )}
           </div>
         </Modal>
       )}

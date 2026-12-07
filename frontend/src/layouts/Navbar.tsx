@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Menu,
   Building2,
@@ -29,9 +29,8 @@ export function Navbar({
   function toggleTheme() {
     setTheme(theme === "Light" ? "Dark" : "Light");
   }
-  const go = useNavigate(),
-    loc = useLocation(),
-    { role, logout } = useSession();
+  const loc = useLocation(),
+    { role, account, logout } = useSession();
   useEffect(() => {
     setProfile(false);
   }, [loc.key]);
@@ -76,18 +75,17 @@ export function Navbar({
           aria-expanded={profile}
           onClick={() => setProfile(!profile)}
         >
-          <Avatar name="Alex Morgan" />
+          <Avatar name={account?.name || ""} />
           <ChevronsUpDown size={13} />
         </button>
         {profile && (
           <div className="profile-menu">
-            <strong>Alex Morgan</strong>
+            <strong>{account?.name}</strong>
             <small>{role}</small>
             <Link to="/recruiter/settings">Profile & settings</Link>
             <button
               onClick={() => {
-                logout();
-                go("/login");
+                void logout();
               }}
             >
               <LogOut size={15} /> Sign out

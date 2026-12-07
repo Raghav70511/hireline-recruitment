@@ -37,15 +37,14 @@ export type Candidate = z.infer<typeof candidateSchema> & {
   version: number;
 };
 export type Stage = Candidate["stage"];
-export type Role = "Recruiter" | "Viewer" | "Candidate";
+export type Role = "Admin" | "Recruiter" | "Viewer" | "Candidate";
 export interface Doc {
+  error?: string;
   id: string;
   name: string;
   size: number;
   date: string;
-  readyAt: number;
-  section?: string;
-  content?: string;
+  status: string;
 }
 export interface Activity {
   id: string;
@@ -63,15 +62,8 @@ export interface Action {
   status: "pending" | "confirmed" | "cancelled";
 }
 export interface Reply {
+  documentSources?: { chunkId: string; documentId: string; label: string }[];
   text: string;
   sources?: string[];
   action?: Action;
-}
-export interface DB {
-  portal?: import("@/types/portal").PortalData;
-  jobs: Job[];
-  candidates: Candidate[];
-  documents: Doc[];
-  activity: Activity[];
-  actions: Action[];
 }

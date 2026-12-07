@@ -47,6 +47,8 @@ class Application(Record):
         help_text="Candidate-visible contact and qualification snapshot."
     )
     job_snapshot = models.JSONField(help_text="Public job details at submission.")
+    archived_at = models.DateTimeField(null=True, blank=True)
+    recruiter_edits = models.JSONField(default=dict, blank=True)
     recruiter_notes = models.TextField(blank=True)
     version = models.PositiveIntegerField(default=1)
 
@@ -104,3 +106,17 @@ class ApplicationStageHistory(Record):
             ),
             choice_check("source", ChangeSource, "history_known_source"),
         ]
+
+
+class Conversation(Record):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    messages = models.JSONField(default=list)
+
+
+class StageProposal(Record):
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE)
+    application = models.ForeignKey(Application, on_delete=models.PROTECT)
+    expected_version = models.PositiveIntegerField()
+    previous = models.CharField(max_length=12, choices=Stage)
+    proposed = models.CharField(max_length=12, choices=Stage)
+    status = models.CharField(max_length=12, default="pending")

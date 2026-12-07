@@ -4,7 +4,9 @@ import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useSession } from "@/stores/session";
+import { PortalAccountSwitch } from "./PortalAccountSwitch";
+import { api } from "@/services/api";
+import { useSession, type Account } from "@/stores/session";
 const schema = z.object({
   email: z.string().email(),
   password: z.string().min(1, "Enter your password"),
@@ -18,42 +20,28 @@ export function Login() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { remember: false },
   });
-  if (session.role)
-    return (
-      <Navigate
-        to={
-          session.role === "Candidate"
-            ? "/candidate/dashboard"
-            : "/recruiter/dashboard"
-        }
-        replace
-      />
-    );
+  if (session.role === "Candidate")
+    return <PortalAccountSwitch portal="Recruiter" />;
+  if (session.role === "Recruiter" || session.role === "Viewer")
+    return <Navigate to="/recruiter/dashboard" replace />;
   return (
     <>
-      <h1>Welcome back</h1>
+      <h1>Recruiter Workspace</h1>
       <p>Sign in to the DEFITEX recruiter workspace.</p>
       <form
         noValidate
-        onSubmit={handleSubmit((v) => {
-          const email = v.email.toLowerCase();
-          if (
-            !["recruiter@defitex.demo", "viewer@defitex.demo"].includes(
-              email,
-            ) ||
-            v.password !== "Hireline123"
-          )
-            return setError("Check the demo email and password below.");
-          session.login(
-            email.startsWith("viewer") ? "Viewer" : "Recruiter",
-            v.remember,
-          );
-          go("/recruiter/dashboard");
+        onSubmit={handleSubmit(async (v) => {
+          try {
+            session.login(await api<Account>("auth/login", "POST", v));
+            go("/recruiter/dashboard");
+          } catch (e) {
+            setError((e as Error).message);
+          }
         })}
       >
         <label>
@@ -84,21 +72,10 @@ export function Login() {
           Remember me
         </label>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary">
-          Sign in <ArrowRight size={15} />
+        <button className="btn primary" disabled={isSubmitting}>
+          {isSubmitting ? "Signing in…" : "Sign in"} <ArrowRight size={15} />
         </button>
       </form>
-      <div className="demo">
-        <strong>Demo credentials</strong>
-        <p>
-          recruiter@defitex.demo
-          <br />
-          viewer@defitex.demo
-          <br />
-          Password · Hireline123
-        </p>
-        <small>Authentication is simulated for this local demo.</small>
-      </div>
       <footer>
         <Link className="text-link" to="/candidate/login">
           Candidate sign in

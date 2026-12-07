@@ -1,0 +1,149 @@
+.sk-screen,
+.sk-inline {
+  --sk-fill: color-mix(in srgb, var(--line) 72%, var(--card));
+  width: 100%;
+}
+.sk-content {
+  width: 100%;
+}
+.sk-heading,
+.sk-panel {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.sk-heading {
+  margin-bottom: 26px;
+}
+.sk-heading .sk-line:first-of-type {
+  width: min(42%, 290px);
+  height: 28px;
+}
+.sk-heading .sk-line:last-child {
+  width: min(65%, 420px);
+}
+.sk-grid {
+  display: grid;
+  gap: 16px;
+}
+.sk-panel,
+.sk-chart {
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.sk-line,
+.sk-mark,
+.sk-submit,
+.sk-chart::before {
+  display: block;
+  height: 13px;
+  width: 88%;
+  border-radius: 5px;
+  background: var(--sk-fill);
+  animation: hireline-skeleton 1.5s ease-in-out infinite alternate;
+}
+.sk-panel .sk-line:first-child {
+  width: 55%;
+  height: 18px;
+}
+.sk-panel .sk-line:last-child {
+  width: 66%;
+}
+.sk-dashboard .sk-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sk-chart {
+  grid-column: 1/-1;
+}
+.sk-chart::before {
+  content: "";
+  width: 100%;
+  height: 165px;
+}
+.sk-cards .sk-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sk-board .sk-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.sk-chat .sk-grid {
+  grid-template-columns: 1fr 3fr;
+}
+.sk-form .sk-panel,
+.sk-login .sk-panel {
+  gap: 20px;
+}
+.sk-form .sk-panel .sk-line,
+.sk-login .sk-panel .sk-line {
+  height: 32px;
+  width: 100%;
+}
+.sk-table .sk-panel .sk-line,
+.sk-list .sk-panel .sk-line {
+  height: 28px;
+}
+.sk-login,
+.sk-selection {
+  display: grid;
+  place-items: center;
+  min-height: 85dvh;
+}
+.sk-selection .sk-content {
+  max-width: 620px;
+}
+.sk-login .sk-content {
+  max-width: 340px;
+}
+.sk-selection .sk-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sk-selection .sk-heading,
+.sk-login .sk-heading {
+  justify-items: center;
+}
+.sk-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+.sk-submit {
+  width: 100%;
+  height: 42px;
+  margin-top: 16px;
+}
+.sk-inline {
+  padding: 10px 0;
+}
+.sk-inline .sk-line {
+  width: min(65%, 240px);
+}
+@keyframes hireline-skeleton {
+  to {
+    opacity: 0.48;
+  }
+}
+@media (max-width: 720px) {
+  .sk-dashboard .sk-grid,
+  .sk-board .sk-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sk-cards .sk-grid,
+  .sk-chat .sk-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 550px) {
+  .sk-selection .sk-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-line,
+  .sk-mark,
+  .sk-submit,
+  .sk-chart::before {
+    animation: none;
+  }
+}

@@ -48,9 +48,7 @@ export function JobCard({ job }: { job: Job }) {
         <span className="job-monogram">
           {job.department.slice(0, 2).toUpperCase()}
         </span>
-        <span className="job-org">
-          DEFITEX<small>{job.department}</small>
-        </span>
+        <span className="job-org">{job.department}</span>
         <SaveJob job={job} />
       </div>
       <h2>

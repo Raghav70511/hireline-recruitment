@@ -3,8 +3,9 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useSession } from "@/stores/session";
+import { useSession, type Account } from "@/stores/session";
 import { useWrite } from "@/services/api";
+import { PortalAccountSwitch } from "@/features/auth/PortalAccountSwitch";
 import { registerSchema } from "./model";
 export function CandidateAuth({
   registering = false,
@@ -13,7 +14,7 @@ export function CandidateAuth({
 }) {
   const session = useSession(),
     go = useNavigate(),
-    write = useWrite<{ token: string }>();
+    write = useWrite<Account>();
   const [show, setShow] = useState(false);
   const {
     register,
@@ -30,27 +31,14 @@ export function CandidateAuth({
   }>();
   if (session.role === "Candidate")
     return <Navigate replace to="/candidate/dashboard" />;
-  if (session.role)
-    return (
-      <>
-        <h1>Candidate sign in</h1>
-        <p>You’re currently signed in to the recruiter workspace.</p>
-        <footer>
-          <Link className="btn" to="/recruiter/dashboard">
-            Return to workspace
-          </Link>
-          <button className="btn primary" onClick={session.logout}>
-            Sign out to continue
-          </button>
-        </footer>
-      </>
-    );
+  if (session.role === "Recruiter" || session.role === "Viewer")
+    return <PortalAccountSwitch portal="Candidate" />;
   return (
     <>
-      <h1>{registering ? "Create your account" : "Candidate sign in"}</h1>
+      <h1>{registering ? "Create your account" : "Candidate Workspace"}</h1>
       <p>
         {registering
-          ? "Use fictional details for your demo account."
+          ? "Create your candidate profile to apply for jobs."
           : "Explore opportunities and follow your applications."}
       </p>
       <form
@@ -73,11 +61,11 @@ export function CandidateAuth({
           write.mutate(
             {
               path: "auth/candidate/" + (registering ? "register" : "login"),
-              body: parsed.data,
+              body: { ...parsed.data, remember: values.remember },
             },
             {
-              onSuccess: ({ token }) => {
-                session.login("Candidate", values.remember, token);
+              onSuccess: (account) => {
+                session.login(account);
                 go("/candidate/dashboard", { replace: true });
               },
             },
@@ -126,8 +114,8 @@ export function CandidateAuth({
               <small className="error">{errors.confirm?.message}</small>
             </label>
             <label className="check">
-              <input type="checkbox" {...register("terms")} />I accept the demo
-              terms and will use fictional information.
+              <input type="checkbox" {...register("terms")} />I agree to create
+              a candidate account.
             </label>
             <small className="error">{errors.terms?.message}</small>
           </>
@@ -150,16 +138,6 @@ export function CandidateAuth({
               : "Sign in"}
         </button>
       </form>
-      <div className="demo">
-        <strong>Fictional candidate accounts</strong>
-        <p>
-          james.wilson@example.com
-          <br />
-          maya.rivera@example.com
-          <br />
-          Password · Hireline123
-        </p>
-      </div>
       <footer>
         <Link
           className="text-link"
@@ -167,7 +145,7 @@ export function CandidateAuth({
         >
           {registering ? "Candidate sign in" : "Create an account"}
         </Link>
-        <Link className="text-link" to="/login">
+        <Link className="text-link" to="/recruiter/login">
           Recruiter sign in
         </Link>
       </footer>

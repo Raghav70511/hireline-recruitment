@@ -1,0 +1,13 @@
+.git
+**/.env
+**/.env.*
+**/.venv
+**/node_modules
+**/__pycache__
+**/.ruff_cache
+backend/private-media
+backend/staticfiles
+backend/.local
+frontend/dist
+frontend/test-results
+frontend/playwright-report

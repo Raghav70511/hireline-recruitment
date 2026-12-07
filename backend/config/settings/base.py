@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from config.database import database_settings
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
@@ -56,17 +57,7 @@ TEMPLATES = [
         },
     }
 ]
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ["DB_NAME"],
-        "USER": os.environ["DB_USER"],
-        "PASSWORD": os.environ["DB_PASSWORD"],
-        "HOST": os.environ["DB_HOST"],
-        "PORT": os.getenv("DB_PORT", "5432"),
-        "OPTIONS": {"connect_timeout": 5},
-    }
-}
+DATABASES = {"default": database_settings()}
 AUTH_USER_MODEL = "accounts.User"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation." + v}
@@ -78,6 +69,7 @@ AUTH_PASSWORD_VALIDATORS = [
     )
 ]
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
@@ -94,6 +86,7 @@ STORAGES = {
 FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
 RESUME_MAX_BYTES = int(os.getenv("RESUME_MAX_BYTES", 5 * 1024 * 1024))
+POLICY_MAX_BYTES = int(os.getenv("POLICY_MAX_BYTES", 10 * 1024 * 1024))
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

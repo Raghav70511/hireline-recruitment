@@ -1,15 +1,15 @@
-# Hireline · DEFITEX recruitment platform
+# Hireline recruitment platform
 
-Hireline has two React portals and a Django/PostgreSQL backend foundation. The recruiter and candidate portals run together in the browser with their existing Mock Service Worker. The Django service runs independently. Its only application API is the database readiness check at `GET /api/health/`. Django Admin is available for staff inspection at `/admin/`.
+Both React portals use the Django API and PostgreSQL. The recruiter portal displays jobs, applications, hiring stages, audit activity and uploaded policies. The candidate portal displays open jobs and the signed-in candidate’s profile, submissions, resumes, bookmarks and notifications.
 
-| Directory | Contents |
-| --- | --- |
-| [frontend](frontend/README.md) | Recruiter and candidate demos, routes, local credentials and browser tests |
-| [backend](backend/README.md) | Django settings, domain models, migrations, private files, development fixtures and tests |
-| [docs](docs/backend-architecture.md) | Architecture, authorization boundaries and future transaction design |
+Start Django on port 8043 using the [backend setup](backend/README.md). In a second terminal, run `cd frontend && npm ci && npm run dev`. Open the Vite URL and choose recruiter or candidate sign-in. Candidate registration is available from the sign-in page.
 
-## Local development
+The frontend sends requests to the same-origin `/api` path. Django authenticates the session, enforces role and record ownership, and reads the database configured in its private environment. Existing development records appear when the configured database contains them.
 
-Start the frontend with `cd frontend && npm ci && npm run dev`. Keep MSW enabled. To run Django, create a dedicated PostgreSQL database, configure the environment and follow the [backend setup](backend/README.md). Starting Django does not change either portal’s data source.
+See the [frontend guide](frontend/README.md) for browser tests and the [database design](docs/database-design.md) for the original foundation schema.
 
-See the [database design and ER diagram](docs/database-design.md), [proposed REST contracts](docs/api-contracts.md), and [route-by-route frontend audit](docs/frontend-backend-mapping.md). Phase 4 will establish API authentication, verified account ownership and server-side role and object authorization. Recruitment CRUD, CSV processing, secure downloads, document retrieval and approved AI execution belong to later milestones.
+The recruiter assistant uses Groq to search jobs and applications, combine skills, experience and notice-period filters, retrieve details and count applications by hiring stage. Configure the backend key, then run the fictional-data smoke test before enabling it for recruiters. [Assistant setup and verification](docs/backend-architecture.md#recruitment-assistant)
+
+Recruiters can upload PDF, DOCX and TXT policies and ask the assistant for cited passages. [Policy retrieval, demo files and indexing commands](docs/policy-retrieval.md)
+
+Deploy both portals and Django to Vercel using the [GitHub and Vercel deployment steps](docs/vercel-deployment.md).

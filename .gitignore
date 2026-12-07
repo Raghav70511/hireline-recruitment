@@ -8,3 +8,5 @@ backend/.local/
 backend/private-media/
 backend/staticfiles/
 .DS_Store
+.vercel/
+.ruff_cache/

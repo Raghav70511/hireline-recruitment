@@ -165,7 +165,7 @@ export function JobDetails() {
         <ArrowLeft size={14} />
         Explore jobs
       </Link>
-      <Heading title={j.title} description={"DEFITEX · " + j.department}>
+      <Heading title={j.title} description={j.department}>
         <SaveJob job={j} />
         {a ? (
           <Link className="btn" to={"/candidate/applications/" + a.id}>

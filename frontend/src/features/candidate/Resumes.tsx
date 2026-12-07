@@ -1,4 +1,4 @@
-import { useResumePreview } from "./resumePreview";
+import { baseUrl } from "@/config/api";
 import { useRef, useState } from "react";
 import { Upload, FileText, Trash2, Star } from "lucide-react";
 import { Heading } from "@/components/common/Parts";
@@ -18,7 +18,6 @@ export function ResumeUpload({
   const input = useRef<HTMLInputElement>(null),
     write = useWrite<Resume>();
   const [error, setError] = useState("");
-  const remember = useResumePreview((s) => s.remember);
   async function upload(f?: File) {
     if (!f || write.isPending) return;
     setError("");
@@ -27,15 +26,16 @@ export function ResumeUpload({
       setError(v.error.issues[0].message);
       return;
     }
+    const body = new FormData();
+    body.append("file", f);
     write.mutate(
       {
         path: "candidate/resumes" + (replace ? "/" + replace.id : ""),
         method: replace ? "PATCH" : "POST",
-        body: v.data,
+        body,
       },
       {
         onSuccess: (r) => {
-          remember(r, f);
           done?.(r.id);
         },
       },
@@ -64,10 +64,7 @@ export function ResumeUpload({
               ? "Choose replacement resume"
               : "Browse or drop a resume"}
         </strong>
-        <small>
-          PDF or DOCX · Up to {maxResumeBytes / (1024 * 1024)} MB · Metadata
-          only
-        </small>
+        <small>PDF or DOCX · Up to {maxResumeBytes / (1024 * 1024)} MB</small>
       </button>
       <input
         aria-label="Upload resume file"
@@ -90,7 +87,6 @@ export function ResumeUpload({
   );
 }
 export function Resumes() {
-  const { files, forget } = useResumePreview();
   const w = useWorkspace(),
     write = useWrite(),
     [remove, setRemove] = useState<Resume>(),
@@ -119,16 +115,14 @@ export function Resumes() {
               </small>
             </div>
             <div className="actions">
-              {files[r.id]?.date === r.date && (
-                <a
-                  className="btn"
-                  href={files[r.id].url}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  Preview PDF
-                </a>
-              )}
+              <a
+                className="btn"
+                href={baseUrl + "/files/resume/" + r.id}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Open file
+              </a>
               {r.isDefault ? (
                 <span className="badge hired">Default</span>
               ) : (
@@ -192,7 +186,6 @@ export function Resumes() {
                   { path: "candidate/resumes/" + remove.id, method: "DELETE" },
                   {
                     onSuccess: () => {
-                      forget(remove.id);
                       setRemove(undefined);
                     },
                   },

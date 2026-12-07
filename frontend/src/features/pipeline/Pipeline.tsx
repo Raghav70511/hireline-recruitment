@@ -16,9 +16,11 @@ export function Pipeline() {
       write.mutate({
         path: "candidates/" + id,
         method: "PATCH",
-        body: { stage },
+        body: { stage, version: cs.data.find((c) => c.id === id)?.version },
       });
   }
+  if (!cs.data || !js.data)
+    return <State loading error={cs.error || js.error} />;
   return (
     <>
       <Heading
